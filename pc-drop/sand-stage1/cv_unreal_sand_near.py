@@ -43,7 +43,7 @@ ts(GT,"filter",unreal.TextureFilter.TF_BILINEAR);ts(GT,"address_x",unreal.Textur
 EAL.save_loaded_asset(GT);log(f"T_CV_GroundFine {GT.blueprint_get_size_x()}x{GT.blueprint_get_size_y()}")
 MP=R+"/Models/SM_CV_SandNear"
 log(f"mesh import {imp(GLB,R+'/Models','SM_CV_SandNear')}")
-SM=EAL.load_asset(MP)
+SM=EAL.load_asset(MP+"/StaticMeshes/SM_CV_SandNear") if EAL.does_asset_exist(MP+"/StaticMeshes/SM_CV_SandNear") else None
 if SM is None:
     for p in EAL.list_assets(R+"/Models",recursive=True,include_folder=False):
         if "SandNear" in p:
@@ -67,7 +67,7 @@ EAL.save_loaded_asset(SM)
 FL=1.0
 try:
     d=SM.get_static_mesh_description(0)
-    n=d.get_vertex_instance_count();log(f"vertex instances {n} verts {SM.get_num_vertices(0)} uv ch {SM.get_num_uv_channels(0)}")
+    n=d.get_vertex_instance_count();log(f"vertex instances {n} uv ch {SES.get_num_uv_channels(SM,0)}")
     S=[]
     for i in range(0,n,max(1,n//40)):
         vi=unreal.VertexInstanceID(i);v=d.get_vertex_instance_vertex(vi);p=d.get_vertex_position(v);uv=d.get_vertex_instance_uv(vi,0)
@@ -106,14 +106,16 @@ WPO=GS+"""
 float2 S=float2(SX,SY);float2 C=floor(S/400.0+0.5)*400.0;
 float s=U1.x*100.0;float2 o=float2(U0.x,U0.y*FL)*100.0;
 float H=96.0*s;float ch=max(abs(o.x),abs(o.y));
-float m=saturate((ch/H-0.78)/0.17);
-float2 fr=floor(frac(o/(2.0*s)+0.0001)*2.0+0.0001);
-o-=fr*s*m;
-float2 p=C+o;float gc=max(abs(o.x),abs(o.y));
-float h=GS(p);
-float tr=Texture2DSampleLevel(Tr,TrSampler,frac(p/204800.0),0).r*60.0*DS*(1.0-smoothstep(15000.0,17000.0,gc));
-float lift=5.0*smoothstep(17000.0,18000.0,gc);
-float z=h+tr+lift-(1.0-saturate(NO))*200000.0;
+float m=saturate((ch/H-0.7)/0.25);
+float2 od=floor(frac(o/(2.0*s)+0.0001)*2.0+0.0001);
+float2 p=C+o;
+#define HT(q) (GS(q)+Texture2DSampleLevel(Tr,TrSampler,frac((q)/204800.0),0).r*60.0*DS*(1.0-smoothstep(15000.0,17000.0,max(abs((q).x-C.x),abs((q).y-C.y)))))
+float h0=HT(p);float hl=h0;
+if(od.x>0.5&&od.y>0.5)hl=0.25*(HT(p+float2(s,s))+HT(p+float2(-s,s))+HT(p+float2(s,-s))+HT(p+float2(-s,-s)));
+else if(od.x>0.5)hl=0.5*(HT(p+float2(s,0))+HT(p-float2(s,0)));
+else if(od.y>0.5)hl=0.5*(HT(p+float2(0,s))+HT(p-float2(0,s)));
+float lift=5.0*smoothstep(17000.0,18000.0,ch*(s>150.0?1.0:0.0));
+float z=lerp(h0,hl,m)+lift-(1.0-saturate(NO))*200000.0;
 return float3(p,z)-WP;
 """
 GN=GS+"""
@@ -188,7 +190,9 @@ else:
     MEL.connect_material_expressions(pw,"",pc,"WP")
     for i,(pin,nm) in enumerate((("SX","ShipX"),("SY","ShipY"),("NO","NearOn"))):MEL.connect_material_expressions(mpin(SAND,nm,-3000,-1500-i*110),"",pc,pin)
     MEL.connect_material_property(pc,"",unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-    MEL.recompile_material(SAND);EAL.save_loaded_asset(SAND);log("M_CV_Sand: ground under the near patch pushed down")
+    log("M_CV_Sand: ground under the near patch pushed down")
+for k,v in (("max_world_position_offset_displacement",2600.0),):ts(SAND,k,v);ts(NM,k,v)
+MEL.recompile_material(SAND);EAL.save_loaded_asset(SAND);MEL.recompile_material(NM);EAL.save_loaded_asset(NM)
 SM.set_material(0,NM);EAL.save_loaded_asset(SM)
 bp=EAL.load_asset(R+"/Blueprints/BP_CobraVanguard")
 SS=unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem);SDL=unreal.SubobjectDataBlueprintFunctionLibrary
@@ -234,4 +238,4 @@ try:
         log(f"ground check: {len(err)} matched, {miss} missing, max err cm {max(err) if err else None}; mesh verts {nv}")
 except Exception as e:log(f"ground check {e}")
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True,True)
-wd();log("SAND NEAR V1 DONE")
+wd();log("SAND NEAR V2 DONE")
