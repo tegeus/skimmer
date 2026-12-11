@@ -80,8 +80,8 @@ try:
         ju=du1[0]*du2[1]-du1[1]*du2[0];jp=dp1[0]*dp2[1]-dp1[1]*dp2[0]
         if abs(ju)>1.0 and abs(jp)>1.0:best=(ju,jp,a,b,c);break
     if best:
-        FL=1.0 if best[0]*best[1]>0 else -1.0
-        log(f"uv det {best[0]:.1f} pos det {best[1]:.1f} -> flip {FL} sample {S[:3]}")
+        FLc=1.0 if best[0]*best[1]>0 else -1.0
+        log(f"uv det {best[0]:.1f} pos det {best[1]:.1f} -> flip check {FLc} (kept 1) sample {S[:3]}")
     try:
         t=d.get_polygon_triangles(unreal.PolygonID(0)) if hasattr(d,"get_polygon_triangles") else []
         log(f"tri0 {t}")
