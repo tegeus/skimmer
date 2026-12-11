@@ -148,35 +148,48 @@ def walk(m):
     return list(seen.values())
 SAND=EAL.load_asset(R+"/Materials/M_CV_Sand")
 NP=R+"/Materials/M_CV_SandNear"
-if EAL.does_asset_exist(NP):EAL.delete_asset(NP)
-NM=EAL.duplicate_asset(R+"/Materials/M_CV_Sand",NP)
-log(f"duplicated {NM.get_path_name() if NM else None}")
-w=MEL.get_material_property_input_node(NM,unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-log(f"near wpo before {w.get_editor_property('description') if w and isinstance(w,unreal.MaterialExpressionCustom) else w}")
-gto=node(NM,unreal.MaterialExpressionTextureObject,-2600,-900,texture=GT);ts(gto,"sampler_type",unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-rto=node(NM,unreal.MaterialExpressionTextureObject,-2600,-800,texture=RT);ts(rto,"sampler_type",unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-wp=node(NM,unreal.MaterialExpressionWorldPosition,-2600,-1000)
-try:wp.set_editor_property("world_position_shader_offset",unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
-except Exception as e:log(f"wp mode {e}")
-u0=node(NM,unreal.MaterialExpressionTextureCoordinate,-2600,-1100,coordinate_index=0)
-u1=node(NM,unreal.MaterialExpressionTextureCoordinate,-2600,-1200,coordinate_index=1)
-wc=cust(NM,WPO,["WP","U0","U1","SX","SY","G","Tr","FL","DS","NO"],-2200,-1000,"NearPatch",F3)
-for pin,src in (("WP",wp),("U0",u0),("U1",u1),("G",gto),("Tr",rto)):MEL.connect_material_expressions(src,"",wc,pin)
-for i,(pin,nm) in enumerate((("SX","ShipX"),("SY","ShipY"),("FL","NearFlip"),("DS","NearDepth"),("NO","NearOn"))):MEL.connect_material_expressions(mpin(NM,nm,-3000,-1300-i*110),"",wc,pin)
-MEL.connect_material_property(wc,"",unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-pwp=node(NM,unreal.MaterialExpressionWorldPosition,-2600,-600)
-gn=cust(NM,GN,["WP","G"],-2200,-600,"NearGroundNormal",F3)
-MEL.connect_material_expressions(pwp,"",gn,"WP");MEL.connect_material_expressions(gto,"",gn,"G")
-rew=0
-for e in walk(NM):
-    if not isinstance(e,unreal.MaterialExpressionCustom) or e==gn or e==wc:continue
-    names=[str(c.get_editor_property("input_name")) for c in e.get_editor_property("inputs")]
-    try:ins=MEL.get_inputs_for_material_expression(NM,e)
-    except Exception as ex:log(f"inputs {ex}");continue
-    for nm,src in zip(names,ins):
-        if src is not None and isinstance(src,unreal.MaterialExpressionVertexNormalWS):
-            if MEL.connect_material_expressions(gn,"",e,nm):rew+=1;log(f"N rewired {e.get_editor_property('description')}.{nm}")
-log(f"normal inputs rewired {rew}")
+FRESH=not EAL.does_asset_exist(NP)
+NM=EAL.duplicate_asset(R+"/Materials/M_CV_Sand",NP) if FRESH else EAL.load_asset(NP)
+log(f"near material {NM.get_path_name() if NM else None} fresh {FRESH}")
+if NM is None:wd();raise SystemExit
+if not FRESH:
+    up=0
+    for e in walk(NM):
+        if isinstance(e,unreal.MaterialExpressionCustom):
+            dd=str(e.get_editor_property("description"))
+            if dd=="NearPatch":e.set_editor_property("code",WPO);up+=1
+            elif dd=="NearGroundNormal":e.set_editor_property("code",GN);up+=1
+    log(f"updated code in {up} nodes")
+    gto=[e for e in walk(NM) if isinstance(e,unreal.MaterialExpressionTextureObject) and e.get_editor_property("texture")==GT]
+    log(f"ground tex nodes {len(gto)}")
+else:
+    log(f"duplicated {NM.get_path_name() if NM else None}")
+    w=MEL.get_material_property_input_node(NM,unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    log(f"near wpo before {w.get_editor_property('description') if w and isinstance(w,unreal.MaterialExpressionCustom) else w}")
+    gto=node(NM,unreal.MaterialExpressionTextureObject,-2600,-900,texture=GT);ts(gto,"sampler_type",unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    rto=node(NM,unreal.MaterialExpressionTextureObject,-2600,-800,texture=RT);ts(rto,"sampler_type",unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    wp=node(NM,unreal.MaterialExpressionWorldPosition,-2600,-1000)
+    try:wp.set_editor_property("world_position_shader_offset",unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    except Exception as e:log(f"wp mode {e}")
+    u0=node(NM,unreal.MaterialExpressionTextureCoordinate,-2600,-1100,coordinate_index=0)
+    u1=node(NM,unreal.MaterialExpressionTextureCoordinate,-2600,-1200,coordinate_index=1)
+    wc=cust(NM,WPO,["WP","U0","U1","SX","SY","G","Tr","FL","DS","NO"],-2200,-1000,"NearPatch",F3)
+    for pin,src in (("WP",wp),("U0",u0),("U1",u1),("G",gto),("Tr",rto)):MEL.connect_material_expressions(src,"",wc,pin)
+    for i,(pin,nm) in enumerate((("SX","ShipX"),("SY","ShipY"),("FL","NearFlip"),("DS","NearDepth"),("NO","NearOn"))):MEL.connect_material_expressions(mpin(NM,nm,-3000,-1300-i*110),"",wc,pin)
+    MEL.connect_material_property(wc,"",unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    pwp=node(NM,unreal.MaterialExpressionWorldPosition,-2600,-600)
+    gn=cust(NM,GN,["WP","G"],-2200,-600,"NearGroundNormal",F3)
+    MEL.connect_material_expressions(pwp,"",gn,"WP");MEL.connect_material_expressions(gto,"",gn,"G")
+    rew=0
+    for e in walk(NM):
+        if not isinstance(e,unreal.MaterialExpressionCustom) or e==gn or e==wc:continue
+        names=[str(c.get_editor_property("input_name")) for c in e.get_editor_property("inputs")]
+        try:ins=MEL.get_inputs_for_material_expression(NM,e)
+        except Exception as ex:log(f"inputs {ex}");continue
+        for nm,src in zip(names,ins):
+            if src is not None and isinstance(src,unreal.MaterialExpressionVertexNormalWS):
+                if MEL.connect_material_expressions(gn,"",e,nm):rew+=1;log(f"N rewired {e.get_editor_property('description')}.{nm}")
+    log(f"normal inputs rewired {rew}")
 for k,v in (("two_sided",False),("used_with_nanite",False),("used_with_static_lighting",False)):ts(NM,k,v)
 MEL.recompile_material(NM);EAL.save_loaded_asset(NM)
 w=MEL.get_material_property_input_node(SAND,unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
@@ -238,4 +251,4 @@ try:
         log(f"ground check: {len(err)} matched, {miss} missing, max err cm {max(err) if err else None}; mesh verts {nv}")
 except Exception as e:log(f"ground check {e}")
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True,True)
-wd();log("SAND NEAR V2 DONE")
+wd();log("SAND NEAR V3 DONE")
