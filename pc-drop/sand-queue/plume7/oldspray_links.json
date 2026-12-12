@@ -1,0 +1,26 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CV_SandSprayPuff EventGraph",
+ "file": "oldspray_gate_graph.txt",
+ "break": [
+  [
+   "<sanddry gate branch, pasted as K2Node_IfThenElse_1302>",
+   "else",
+   "K2Node_CallFunction_952",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<sanddry gate branch, pasted as K2Node_IfThenElse_1302>",
+   "else",
+   "K2Node_CallFunction_1400",
+   "execute"
+  ],
+  [
+   "K2Node_IfThenElse_1402",
+   "else",
+   "K2Node_CallFunction_952",
+   "execute"
+  ]
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "scrape_ship_graph.txt",
+ "break": [
+  [
+   "K2Node_Event_100",
+   "then",
+   "K2Node_CallFunction_903",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "K2Node_Event_100",
+   "then",
+   "K2Node_CallFunction_1500",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_1516",
+   "then",
+   "K2Node_CallFunction_903",
+   "execute"
+  ]
+ ]
+}
