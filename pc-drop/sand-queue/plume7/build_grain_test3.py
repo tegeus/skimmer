@@ -194,7 +194,7 @@ def build_plume(sc,name,kind):
     em=sc.add_empty_emitter(name);log(f"emitter {name}")
     em.set_sim_target(unreal.NiagaraSimTarget.GPU_COMPUTE_SIM);em.set_local_space(False)
     if kind=="sheet":
-        sr=unreal.NiagaraSpriteRendererProperties();sr.set_editor_property("Material",plume_mat())
+        sr=unreal.NiagaraSpriteRendererProperties();sr.set_editor_property("Material",PMAT)
         sr.set_editor_property("alignment",unreal.NiagaraSpriteAlignment.VELOCITY_ALIGNED)
         sr.set_editor_property("MotionVectorSetting",unreal.NiagaraRendererMotionVectorSetting.DISABLE)
         em.add_renderer("SpriteRenderer",sr);log(f"{name} sprite renderer {[type(r).__name__ for r in em.get_all_renderers()]}")
@@ -227,8 +227,9 @@ def build_plume(sc,name,kind):
     log(f"  {n}.WingPos link -> {c.set_parameter('Input Position',FU.create_script_input_linked_parameter('User.WingPos',IT.VEC3))}")
     sp(ip,n,"Position",FU.create_script_input_dynamic(c,IT.POSITION))
     em.find_or_add_module_script("ParticleState",args(P+"Update/Lifetime/ParticleState.ParticleState",[1,1]),SEC.PARTICLE_UPDATE)
-    sl=FU.create_script_context(args(P+"Spawn/Location/V2/ShapeLocation.ShapeLocation"));em.add_module_script("ShapeLocation",sl,SEC.PARTICLE_SPAWN);m=name+".ShapeLocation"
-    sp(sl,m,"Shape Primitive",en(E+"Location/ENiagara_LocationShapes.ENiagara_LocationShapes","Sphere"));sp(sl,m,"Sphere Radius",fl(80.0))
+    if globals().get("PLUMESHAPE"):
+        sl=FU.create_script_context(args(P+"Spawn/Location/V2/ShapeLocation.ShapeLocation"));em.add_module_script("ShapeLocation",sl,SEC.PARTICLE_SPAWN);m=name+".ShapeLocation"
+        sp(sl,m,"Shape Primitive",en(E+"Location/ENiagara_LocationShapes.ENiagara_LocationShapes","Sphere"));sp(sl,m,"Sphere Radius",fl(80.0))
     av=FU.create_script_context(args(P+"Spawn/Velocity/AddVelocity.AddVelocity"));em.add_module_script("AddVelocityInCone",av,SEC.PARTICLE_SPAWN);m=name+".AddVelocity"
     sp(av,m,"Velocity Mode",en(E+"Utility/ENiagara_VelocityMode.ENiagara_VelocityMode","In Cone"))
     sp(av,m,"Cone Angle Mode",en(E+"Angles/ENiagara_AngleInput.ENiagara_AngleInput","Degrees"))
@@ -252,6 +253,7 @@ def build_plume(sc,name,kind):
         sp(s,c,"GPU Collision Type",en(E+"ENiagara_GPUCollisionType.ENiagara_GPUCollisionType","GPU Depth Buffer"))
         sp(s,c,"Restitution",fl(0.05));sp(s,c,"Friction",fl(0.9));sp(s,c,"Enable Rest State",bo(False))
         sp(s,c,"Radius Calculation Type",en(E+"ENiagaraCollisionRadiusOptions.ENiagaraCollisionRadiusOptions","Mesh"))
+PMAT=plume_mat() if globals().get("PLUME") else None
 PLUMEK=globals().get("PLUMEK",{"sheet":1.0,"clod":0.04})
 PLUMECOL=globals().get("PLUMECOL",{"sheet":(0.58,0.44,0.29,0.6),"clod":(0.30,0.21,0.12,1.0)})
 sc=FU.create_system_conversion_context(ns)
@@ -265,7 +267,9 @@ try:
     B("DigClumps","dig",0.15,False,(0.4,0.8),(1.5,3.0))
     B("WakeDust","wake",0.15,True,(300.0,800.0),(3.0,5.0))
     B("DigDust","dig",0.15,True,(300.0,800.0),(3.0,5.0))
-    if globals().get("PLUME"):build_plume(sc,"PlumeSheet","sheet");build_plume(sc,"PlumeClods","clod")
+    if globals().get("PLUME"):
+        for nm,kd in (("PlumeSheet","sheet"),("PlumeClods","clod")):
+            if kd in globals().get("PLUMEKINDS",("sheet","clod")):build_plume(sc,nm,kd)
     sc.finalize();log("finalized")
 finally:
     sc.cleanup();del sc;unreal.SystemLibrary.collect_garbage()
