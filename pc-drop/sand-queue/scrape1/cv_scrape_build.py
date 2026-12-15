@@ -72,7 +72,7 @@ float2 base=C-W*0.5;float2 bp=Pc-W*0.5;
 float2 q=base+frac((UV*W-base)/W)*W;
 #define INW(z,b) (all((z)>=(b))&&all((z)<(b)+W))
 #define RD(z) ((INW(z,bp)&&INW(z,base))?Texture2DSampleLevel(P,PSampler,frac((z)/W),0).rgb:float3(0,0,0))
-#define GS(z) Texture2DSampleLevel(G,GSampler,frac(float2((z).x/GT+0.5,-(z).y/GT+0.5))+GH,0).r
+#define GS(z) Texture2DSampleLevel(G,GSampler,frac(float2((z).x/GT+0.5,(z).y/GT+0.5))+GH,0).r
 #define NAT(z) (GS(z)+Texture2DSampleLevel(Tr,TrSampler,frac((z)/204800.0),0).r*60.0*DS)
 float3 s0=RD(q);float D=s0.r;float F=s0.g;
 float2 S=float2(SX,SY);float2 dv=S-C;float dl=length(dv);float2 dir=dl>1.0?dv/dl:float2(1,0);
