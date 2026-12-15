@@ -1,0 +1,21 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "scrape_vel_fix_graph.txt",
+ "delete_nodes": [
+  "K2Node_CallFunction_1505"
+ ],
+ "links": [
+  [
+   "K2Node_VariableGet_1520",
+   "Velocity",
+   "K2Node_CallFunction_1506",
+   "A"
+  ],
+  [
+   "K2Node_VariableGet_1520",
+   "Velocity",
+   "K2Node_CallFunction_1507",
+   "A"
+  ]
+ ]
+}

@@ -76,7 +76,8 @@ float2 q=base+frac((UV*W-base)/W)*W;
 #define NAT(z) (GS(z)+Texture2DSampleLevel(Tr,TrSampler,frac((z)/204800.0),0).r*60.0*DS)
 float3 s0=RD(q);float D=s0.r;float F=s0.g;
 float2 S=float2(SX,SY);float2 dv=S-C;float dl=length(dv);float2 dir=dl>1.0?dv/dl:float2(1,0);
-float p=WD*saturate(DR);
+float mv=smoothstep(150.0,800.0,V);
+float p=WD*saturate(DR)*mv;
 if(p>2.0){
  float2 r=q-float2(WX,WY);float L=max(V*0.04,30.0);
  float t=dot(r,dir);float lat=abs(dot(r,float2(-dir.y,dir.x)));
@@ -84,9 +85,9 @@ if(p>2.0){
  float hw=clamp(40.0+p*1.2,60.0,300.0);float bw=hw*1.3;
  float nz=frac(sin(dot(floor(q/60.0),float2(12.9898,78.233)))*43758.5453);
  float bump=saturate(1.0-abs(d-hw-bw*0.45)/(bw*0.55));bump=bump*bump*(3.0-2.0*bump);
- if(d<hw){D=min(D,-0.6*p*smoothstep(hw,hw*0.45,d));F=1.0;}
- else if(d<hw+bw){D=max(D,0.5*p*bump*(0.7+0.6*nz));F=max(F,bump);}
- if(t>0.0&&t<hw*1.5&&lat<hw){D=max(D,0.45*p*(1.0-t/(hw*1.5))*(1.0-lat/hw));F=1.0;}
+ bool once=F<0.9;
+ if(d<hw){if(once)D=min(D,-0.6*p*smoothstep(hw,hw*0.45,d));F=1.0;}
+ else if(d<hw+bw){if(once)D=max(D,0.5*p*bump*(0.7+0.6*nz));F=max(F,bump);}
 }
 float hn0=NAT(q);float h0=hn0+D;float T0=0.70*cs;float tb=floor(T*30.0);
 float oS=0.0;float iS=0.0;
@@ -100,7 +101,7 @@ for(int i=0;i<4;i++){
  oS+=k*max(0.0,(h0-hn)-max(Te,hn0-nn));
  iS+=k*max(0.0,(hn-h0)-max(Te,nn-hn0));
 }
-D=D-oS+iS;float fl=oS+iS;
+D=clamp(D-oS+iS,-250.0,250.0);float fl=oS+iS;
 F=max(F*0.9985,saturate(fl*0.5));
 float2 rs=abs(q-S);float2 rc=abs(q-C);
 float fe=min(1.0-smoothstep(15000.0,17000.0,max(rs.x,rs.y)),1.0-smoothstep(W*0.5-1500.0,W*0.5-200.0,max(rc.x,rc.y)));
@@ -190,4 +191,8 @@ if EAL.does_asset_exist(GP):
             MEL.connect_material_expressions(o,"",gg,"O");MEL.connect_material_expressions(mpin(GM,"GrooveOn",-700,500),"",gg,"GO")
             log(f"groove gate wired {MEL.connect_material_property(gg,'',MP.MP_OPACITY)}")
             MEL.recompile_material(GM);log(f"groove saved {EAL.save_loaded_asset(GM)}")
+if globals().get("CLEAR",True):
+    w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    for rt in RTS:unreal.RenderingLibrary.clear_render_target2d(w,rt,unreal.LinearColor(0,0,0,0))
+    log("rts cleared")
 log("SCRAPE1 DONE");wd()
