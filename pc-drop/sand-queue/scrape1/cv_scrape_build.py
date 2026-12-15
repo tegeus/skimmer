@@ -57,7 +57,14 @@ for i in (0,1):
 NM=EAL.load_asset(M+"/M_CV_SandNear");GT,GH=409600.0,0.000244140625
 for e in walk(NM):
     if isinstance(e,unreal.MaterialExpressionCustom) and str(e.get_editor_property("description"))=="NearPatch":
-        if "409600" not in str(e.get_editor_property("code")):GT,GH=204800.0,0.00048828125
+        NPC=str(e.get_editor_property("code"))
+        if "409600" not in NPC:GT,GH=204800.0,0.00048828125
+        LG=[l for l in NPC.splitlines() if l.startswith("#define GS(")]
+        try:
+            nms=[str(c.get_editor_property("input_name")) for c in e.get_editor_property("inputs")]
+            src=dict(zip(nms,MEL.get_inputs_for_material_expression(NM,e))).get("G")
+            if src and src.get_editor_property("texture"):GTEX_LIVE=src.get_editor_property("texture");log(f"NearPatch ground tex {GTEX_LIVE.get_path_name()}")
+        except Exception as ex:log(f"near G {ex}")
 log(f"tile {GT} half {GH}")
 GTEX=EAL.load_asset(M+"/T_CV_GroundFine") if EAL.does_asset_exist(M+"/T_CV_GroundFine") else None
 if GTEX is None:
@@ -108,12 +115,26 @@ float fe=min(1.0-smoothstep(15000.0,17000.0,max(rs.x,rs.y)),1.0-smoothstep(W*0.5
 D*=lerp(0.97,1.0,fe);F*=lerp(0.97,1.0,fe);
 return float3(D,F,fl);
 """
+try:
+    if LG:
+        SIM="\n".join(LG[0] if l.startswith("#define GS(") else l for l in SIM.splitlines());log(f"ground macro from NearPatch: {LG[0]}")
+    else:log("NearPatch GS macro not found, using GT/GH +y")
+except NameError:log("NearPatch not found")
 SP=M+"/M_CV_ScrapeSim"
 if EAL.does_asset_exist(SP):
     SM=EAL.load_asset(SP);n=0
     for e in walk(SM):
         if isinstance(e,unreal.MaterialExpressionCustom) and str(e.get_editor_property("description"))=="ScrapeSim":e.set_editor_property("code",SIM);n+=1
     log(f"sim code updated {n}")
+    try:
+        gl=globals().get("GTEX_LIVE")
+        if gl:
+            for e in walk(SM):
+                if isinstance(e,unreal.MaterialExpressionCustom) and str(e.get_editor_property("description"))=="ScrapeSim":
+                    nms=[str(c.get_editor_property("input_name")) for c in e.get_editor_property("inputs")]
+                    g0=dict(zip(nms,MEL.get_inputs_for_material_expression(SM,e))).get("G")
+                    if g0:SM.modify();g0.set_editor_property("texture",gl);log(f"sim ground tex -> {gl.get_path_name()}")
+    except Exception as ex:log(f"sim G {ex}")
 else:
     SM=AT.create_asset("M_CV_ScrapeSim",M,unreal.Material,unreal.MaterialFactoryNew())
     ts(SM,"shading_model",unreal.MaterialShadingModel.MSM_UNLIT)
