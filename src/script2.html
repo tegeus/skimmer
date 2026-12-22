@@ -175,15 +175,18 @@ function terrainLib() {
   ];
   const STORE = "skimmer-tuning-v3";
   const T = {};
-  let mode = "hold";
+  // 1985 handling: an 8-bit style flight model with steady (not percentage) drag, no grip and a minimum rebound.
+  const RETRO = { thrust: 10.1, maxSpeed: 7, turn: 140, drag: 0.64, minBounce: 3.5 };
+  const RETRO_OFF = ["thrust", "maxSpeed", "turn", "drag", "grip", "slope", "bounce"];
+  let mode = "hold", feel = "own";
   function loadTuning() {
     DEFS.forEach(d => T[d.id] = d.def);
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || "null");
-      if (s) { DEFS.forEach(d => { if (typeof s[d.id] === "number") T[d.id] = s[d.id]; }); if (s.mode === "follow") mode = "follow"; }
+      if (s) { DEFS.forEach(d => { if (typeof s[d.id] === "number") T[d.id] = s[d.id]; }); if (s.mode === "follow") mode = "follow"; if (s.feel === "1985") feel = "1985"; }
     } catch (e) {}
   }
-  function saveTuning() { try { localStorage.setItem(STORE, JSON.stringify({ ...T, mode })); } catch (e) {} }
+  function saveTuning() { try { localStorage.setItem(STORE, JSON.stringify({ ...T, mode, feel })); } catch (e) {} }
   loadTuning();
   const slidersEl = document.getElementById("sliders");
   const outputs = {}, inputs = {};
@@ -205,13 +208,23 @@ function terrainLib() {
   }
   btnHold.onclick = () => setMode("hold"); btnFollow.onclick = () => setMode("follow");
   setMode(mode);
+  const btnOwn = document.getElementById("feelOwn"), btn1985 = document.getElementById("feel1985");
+  function setFeel(f) {
+    feel = f; const old = f === "1985";
+    btnOwn.setAttribute("aria-pressed", !old); btn1985.setAttribute("aria-pressed", old);
+    RETRO_OFF.forEach(id => { inputs[id].disabled = old; inputs[id].parentElement.classList.toggle("off", old); });
+    document.getElementById("feelNote").hidden = !old;
+    document.getElementById("hudFeel").textContent = old ? "1985" : "MINE"; saveTuning();
+  }
+  btnOwn.onclick = () => { setFeel("own"); btnOwn.blur(); }; btn1985.onclick = () => { setFeel("1985"); btn1985.blur(); };
+  setFeel(feel);
   document.getElementById("resetBtn").onclick = () => {
     DEFS.forEach(d => { T[d.id] = d.def; inputs[d.id].value = d.def; outputs[d.id].textContent = fmt(d, d.def); });
-    setMode("hold"); saveTuning();
+    setMode("hold"); setFeel("own");
   };
   const note = document.getElementById("copyNote");
   document.getElementById("copyBtn").onclick = () => {
-    const text = "Skimmer settings: mode=" + mode + ", " + DEFS.map(d => d.id + "=" + T[d.id]).join(", ");
+    const text = "Skimmer settings: mode=" + mode + ", handling=" + feel + ", " + DEFS.map(d => d.id + "=" + T[d.id]).join(", ");
     try { navigator.clipboard.writeText(text).then(() => { note.textContent = "Copied. Paste it into the chat."; }, () => { note.textContent = text; }); }
     catch (e) { note.textContent = text; }
   };
@@ -621,11 +634,26 @@ function terrainLib() {
     }
     return lit;
   }
+  // The two speed axes run across and up the screen, and each has its own cap.
+  function retroDrive(fx, fy, push, drag, dt) {
+    const q = Math.SQRT1_2, cap = RETRO.maxSpeed;
+    let u = (ship.vx - ship.vy) * q, w = (ship.vx + ship.vy) * q;
+    if (push > 0) {
+      const hu = (fx - fy) * q, hw = (fx + fy) * q, k = RETRO.thrust * push * dt / Math.max(Math.abs(hu), Math.abs(hw));
+      const nu = u + hu * k, nw = w + hw * k;
+      // At the cap the engine cuts out until you turn away or slow down.
+      if (Math.abs(nu) <= cap) { u = nu; if (Math.abs(nw) <= cap) w = nw; }
+    }
+    const big = Math.max(Math.abs(u), Math.abs(w)), k = big > 0 ? Math.max(0, big - RETRO.drag * drag * dt) / big : 0;
+    u = Math.max(-cap, Math.min(cap, u * k)); w = Math.max(-cap, Math.min(cap, w * k));
+    ship.vx = (u + w) * q; ship.vy = (w - u) * q;
+  }
   function step(dt) {
+    const old = feel === "1985", F = old ? RETRO : T;
     if (pointer.active) target = unproj(pointer.sx, pointer.sy, ship.z);
     const dx = target[0] - ship.x, dy = target[1] - ship.y, dist = Math.hypot(dx, dy);
     if (dist > 0.15) {
-      const diff = wrapAng(Math.atan2(dy, dx) - ship.a), maxTurn = T.turn * Math.PI / 180 * dt;
+      const diff = wrapAng(Math.atan2(dy, dx) - ship.a), maxTurn = F.turn * Math.PI / 180 * dt;
       ship.a = wrapAng(ship.a + Math.max(-maxTurn, Math.min(maxTurn, diff)));
     }
     let power = 0;
@@ -633,17 +661,18 @@ function terrainLib() {
     else power = spaceDown ? 1 : pointer.inside ? Math.max(0, Math.min(1, (dist - 0.4) / T.followRange)) : 0;
     ship.thrust = power; ship.glow += (power - ship.glow) * Math.min(1, dt * 8);
     const fx = Math.cos(ship.a), fy = Math.sin(ship.a), airCtl = ship.air ? 0.35 : 1;
-    ship.vx += fx * T.thrust * power * airCtl * dt; ship.vy += fy * T.thrust * power * airCtl * dt;
+    if (!old) { ship.vx += fx * T.thrust * power * airCtl * dt; ship.vy += fy * T.thrust * power * airCtl * dt; }
     const s0 = surfaceAt(ship.x, ship.y), e = 0.2;
     const sgx = (surfaceAt(ship.x + e, ship.y) - surfaceAt(ship.x - e, ship.y)) / (2 * e), sgy = (surfaceAt(ship.x, ship.y + e) - surfaceAt(ship.x, ship.y - e)) / (2 * e);
-    if (!ship.air) {
+    if (!old && !ship.air) {
       ship.vx -= sgx * T.slope * dt; ship.vy -= sgy * T.slope * dt;
       const fwd = ship.vx * fx + ship.vy * fy; let lx = ship.vx - fwd * fx, ly = ship.vy - fwd * fy;
       const g = Math.exp(-T.grip * dt); lx *= g; ly *= g; ship.vx = fwd * fx + lx; ship.vy = fwd * fy + ly;
     }
-    const dr = Math.exp(-T.drag * dt * (ship.air ? 0.3 : 1)); ship.vx *= dr; ship.vy *= dr;
+    if (old) retroDrive(fx, fy, power * airCtl, ship.air ? 0.3 : 1, dt);
+    else { const dr = Math.exp(-T.drag * dt * (ship.air ? 0.3 : 1)); ship.vx *= dr; ship.vy *= dr; }
     let sp = Math.hypot(ship.vx, ship.vy);
-    if (sp > T.maxSpeed) { ship.vx *= T.maxSpeed / sp; ship.vy *= T.maxSpeed / sp; sp = T.maxSpeed; }
+    if (!old && sp > T.maxSpeed) { ship.vx *= T.maxSpeed / sp; ship.vy *= T.maxSpeed / sp; sp = T.maxSpeed; }
     ship.x += ship.vx * dt; ship.y += ship.vy * dt;
     for (const t of near) {
       if (t.dead) continue;
@@ -651,7 +680,7 @@ function terrainLib() {
       if (d < minD && d > 1e-4 && ship.z - t.g < t.s.height * 0.8) {
         const nx = ddx / d, ny = ddy / d, vn = ship.vx * nx + ship.vy * ny;
         ship.x = t.x + nx * minD; ship.y = t.y + ny * minD;
-        if (vn < 0) { ship.vx -= (1 + T.bounce) * vn * nx; ship.vy -= (1 + T.bounce) * vn * ny; if (vn < -1.5) ship.bump = 0.15; }
+        if (vn < 0) { const kick = old ? Math.max(-vn, RETRO.minBounce) - vn : -(1 + T.bounce) * vn; ship.vx += kick * nx; ship.vy += kick * ny; if (vn < -1.5) ship.bump = 0.15; }
       }
     }
     const here = samp(ship.x, ship.y), overWater = here.wl > here.h, s1 = overWater ? here.wl : here.h, floor = s1 + T.hover, sdot = (s1 - s0) / dt;
@@ -1030,7 +1059,7 @@ function terrainLib() {
     drawBolts();
     ctx.drawImage(grade, 0, 0);
     drawPointer();
-    const sp = Math.hypot(ship.vx, ship.vy), frac = Math.min(1, sp / T.maxSpeed);
+    const sp = Math.hypot(ship.vx, ship.vy), frac = Math.min(1, sp / (feel === "1985" ? RETRO : T).maxSpeed);
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(10, H - 18, 132, 8);
     ctx.fillStyle = frac > 0.9 ? "#ff6a3a" : frac > 0.6 ? "#ffd24a" : "#9fe07a"; ctx.fillRect(12, H - 16, Math.round(128 * frac), 4);
   }

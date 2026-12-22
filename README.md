@@ -11,6 +11,7 @@ Open `index.html` in a browser. If GitHub Pages is turned on for this repository
 - **Steer:** the craft turns to face the mouse pointer.
 - **Thrust:** hold the left mouse button or Space.
 - **Fire:** hold the right mouse button or F. Thrust and fire work together.
+- **Handling:** *My handling* uses the sliders. *1985 handling* swaps in an 8-bit style model: quick shove, long glide, no side grip, lively bounces. Your slider values are kept.
 - **Tune:** the panel under the screen has sliders for thrust, top speed, turn speed, drag, side grip, gravity, hover height and more.
 
 ## Source

@@ -1,4 +1,5 @@
 <title>Skimmer Flight Test</title>
+<meta name="claude:search" content="Skimmer, a browser flying game prototype. Pilot a hovering wedge-shaped craft with the mouse over an endless desert of dunes and oases, firing at trees. A tuning desk has sliders for the craft's feel and a 1985 handling mode, like an 8-bit isometric shooter.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Mono:wght@400;600&display=swap">
@@ -55,6 +56,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--sand); outl
 .slider label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .slider output { color: var(--sand); font-variant-numeric: tabular-nums; }
 .slider small { color: var(--dim); font-size: 12px; }
+.slider.off { opacity: 0.4; }
+.feel-note { margin: 0; color: var(--dim); font-size: 12px; }
 input[type=range] { width: 100%; accent-color: var(--magenta); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions .note { color: var(--dim); font-size: 12px; }
@@ -83,6 +86,7 @@ input[type=range] { width: 100%; accent-color: var(--magenta); }
     <div>OVER <b id="hudOver">SAND</b></div>
     <div>TREES DOWN <b id="hudDown">0</b></div>
     <div>MODE <b id="hudMode">HOLD</b></div>
+    <div>FEEL <b id="hudFeel">MINE</b></div>
   </div>
 
   <p class="help">The craft always swings round to face your pointer. In <b>Hold to thrust</b> mode, hold the left mouse button (or <kbd>Space</kbd>) to fire the engines, then let go and drift. Hold the <b>right mouse button</b> (or <kbd>F</kbd>) to fire the twin guns. A couple of hits will bring a palm down, and an acacia takes three. The desert has no edge: new ground is generated as you fly. An oasis sits just ahead of where you start. In <b>Follow pointer</b> mode the craft thrusts on its own, harder the further away the pointer is.</p>
@@ -99,6 +103,11 @@ input[type=range] { width: 100%; accent-color: var(--magenta); }
       <button id="modeHold" aria-pressed="true">Hold to thrust</button>
       <button id="modeFollow" aria-pressed="false">Follow pointer</button>
     </div>
+    <div class="modes" role="group" aria-label="Handling">
+      <button id="feelOwn" aria-pressed="true">My handling</button>
+      <button id="feel1985" aria-pressed="false">1985 handling</button>
+    </div>
+    <p class="feel-note" id="feelNote" hidden>Quick shove, long glide, no side grip and lively bounces. The dimmed sliders are ignored, and your own settings are kept.</p>
     <div class="sliders" id="sliders"></div>
     <div class="actions">
       <button id="resetBtn">Reset to defaults</button>
