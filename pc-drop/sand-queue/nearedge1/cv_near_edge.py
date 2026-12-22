@@ -26,6 +26,7 @@ def walk(m):
 PAT=re.compile(r"(\(\s*\(?[a-z]\)?\.y\s*/[^,]*?\)\)\s*)\+\s*([0-9.eE+-]+|[A-Za-z_]\w*)\s*,\s*0\s*\)")
 def fixy(line):
     if not line.lstrip().startswith("#define GS"):return line,"not GS"
+    if "TVM[" in line:return line,"tv1 atlas macro (TVM), already (hx,-hy), skipped"
     if re.search(r"-\s*\(?[a-z]\)?\.y\s*/",line):return line,"-y form, half texel already right"
     m=PAT.search(line)
     if not m:return line,"GS +y form NOT RECOGNISED, left unchanged"
