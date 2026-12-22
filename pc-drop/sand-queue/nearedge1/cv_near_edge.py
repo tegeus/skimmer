@@ -61,6 +61,6 @@ for path in (M+"/M_CV_SandNear",M+"/M_CV_Sand",M+"/M_CV_ScrapeSim"):
     for e in walk(m):
         if isinstance(e,unreal.MaterialExpressionTextureObject):
             t=e.get_editor_property("texture")
-            if t:log(f"{m.get_name()} texobj {t.get_path_name()} {t.blueprint_get_size_x()}x{t.blueprint_get_size_y()}")
+            if t:log(f"{m.get_name()} texobj {t.get_path_name()} "+(f"{t.blueprint_get_size_x()}x{t.blueprint_get_size_y()}" if hasattr(t,"blueprint_get_size_x") else ""))
     if ch:MEL.recompile_material(m);log(f"{m.get_name()} saved {EAL.save_loaded_asset(m)}")
 log("NEAREDGE DONE");wd()
