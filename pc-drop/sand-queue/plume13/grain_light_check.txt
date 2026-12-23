@@ -1,0 +1,4 @@
+sun behind camera (front-lit grains): sand ground, sun [177, 154, 123], Test18 grain (sphere), sun [162, 142, 114], plume13 grain (flat normal), sun [177, 154, 123], sand ground, shade [120, 104, 82], Test18 grain, shade [97, 84, 67], plume13 grain, shade [120, 104, 82]
+sun from the side: sand ground, sun [177, 154, 123], Test18 grain (sphere), sun [129, 113, 90], plume13 grain (flat normal), sun [177, 154, 123], sand ground, shade [120, 104, 82], Test18 grain, shade [97, 84, 67], plume13 grain, shade [120, 104, 82]
+sun facing camera (back-lit grains): sand ground, sun [177, 154, 123], Test18 grain (sphere), sun [101, 88, 70], plume13 grain (flat normal), sun [177, 154, 123], sand ground, shade [120, 104, 82], Test18 grain, shade [97, 84, 67], plume13 grain, shade [120, 104, 82]
+Test18 sphere grains include 0.7 for grain-on-grain shadowing in a dense streak; plume13 small grains cast no shadow.
