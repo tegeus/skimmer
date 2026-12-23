@@ -36,7 +36,7 @@ def cinputs(m,e):
     return dict(zip(nms,MEL.get_inputs_for_material_expression(m,e)))
 mpc=EAL.load_asset(M+"/MPC_CV")
 pn={str(p.get_editor_property("parameter_name")):float(p.get_editor_property("default_value")) for p in mpc.get_editor_property("scalar_parameters")}
-for k in ("ScrapeOn","GrooveOn","ShipVX","ShipVY","Thrust","TrailYaw","TrailPressure","WingX","WingY","WingDig","SandDry","SimCX","SimV","OldSpray","OldPlumes","NearDepth"):log(f"mpc {k} {'default '+str(pn[k]) if k in pn else 'MISSING'}")
+for k in ("ScrapeOn","GrooveOn","ShipVX","ShipVY","Thrust","TrailYaw","TrailPressure","WingX","WingY","WingDig","SandDry","WingZ","WingSX","WingFX","WingUZ","SimCX","SimV","OldSpray","OldPlumes","NearDepth"):log(f"mpc {k} {'default '+str(pn[k]) if k in pn else 'MISSING'}")
 def mpin(m,name,x,y):
     c=node(m,unreal.MaterialExpressionCollectionParameter,x,y);c.set_editor_property("collection",mpc);c.set_editor_property("parameter_name",name)
     v=node(m,unreal.MaterialExpressionAdd,x+200,y,const_b=0.0);MEL.connect_material_expressions(c,"",v,"A");return v
@@ -69,21 +69,28 @@ float yr=radians(YW);float2 fw=float2(cos(yr),sin(yr));
 float2 dir=V>50.0?vv/V:fw;
 float dry=saturate(DR)*step(-800.0,GS(q));
 float p=max(WD,0.0)*dry;
-float sl=0.35+0.65*smoothstep(150.0,800.0,V);
-if(p>2.0){
- float2 A=float2(WX,WY);float Lw=max(V*0.09,30.0);float tq=dot(q-A,dir);
- float hw=clamp(40.0+p*1.2,60.0,300.0);float bw=hw*1.3;float dp=0.6*p*sl;
- float2 c=SEGC(q,A,dir,Lw);float d=length(q-c);
- if(d<hw){float tg=-dp*smoothstep(hw,hw*0.45,d);if(D>tg)D=tg;F=1.0;}
- else if(d<hw+bw){
-  float2 qi=c+(q-c)*(hw*0.5/d);float ti=-dp*smoothstep(hw,hw*0.45,hw*0.5);
-  float ri=max(0.0,RD(qi).r-ti);
-  float bump=saturate(1.0-abs(d-hw-bw*0.45)/(bw*0.55));bump=bump*bump*(3.0-2.0*bump);
-  float nz=frac(sin(dot(floor(q/60.0),float2(12.9898,78.233)))*43758.5453);
-  float wt=smoothstep(-Lw,-Lw+bw,tq);
-  float Ai=2.0*hw*Lw+3.1416*hw*hw;float Aw=(2.0*Lw+3.1416*(hw+0.45*bw))*0.55*bw;
-  float ad=ri*bump*(0.75+0.5*nz)*wt*0.75*Ai/Aw;
-  if(ad>0.0)D=max(D,min(D+ad,0.4*dp*bump));F=max(F,bump*wt);
+float hn0=NAT(q);
+float3 Uv=float3(UX,UY,UZ);float2 Sv=float2(SVX,SVY);float2 Fv=float2(FVX,FVY);float2 A=float2(WX,WY);
+float2 dxy=q-A;float ws=dot(dxy,Sv);float wf=dot(dxy,Fv);
+#define FMIN(w) (-250.0-0.45*(w))
+#define FMAX(w) (200.0+0.55*(w))
+#define ZW(z) (WZ-(Uv.x*((z).x-A.x)+Uv.y*((z).y-A.y))/Uv.z)
+if(UZ>0.2&&dry>0.01&&ws>-1300.0&&ws<400.0&&abs(wf)<1500.0){
+ float sw=V*0.09;float w=max(-ws,0.0);float fm=FMIN(w);float fx=FMAX(w);
+ float sh=clamp(fm-wf,0.0,sw);float2 qe=q+Fv*sh-Sv*max(ws,0.0);
+ float nz=sin(q.x*0.031+sin(q.y*0.027)*2.0)*sin(q.y*0.043+q.x*0.019);
+ bool inP=ws<=80.0&&ws>=-1200.0&&wf+sh>=fm&&wf<=fx;
+ if(inP){float tg=(ZW(qe)-hn0)*dry;if(tg<0.0){tg*=1.0+0.15*nz;if(D>tg)D=tg;F=1.0;}}
+ else{
+  float ps=clamp(ws,-1200.0,80.0);float wp=max(-ps,0.0);float pf=clamp(wf,FMIN(wp),FMAX(wp));
+  float2 qp=A+Sv*ps+Fv*pf;float tgp=(ZW(qp)-NAT(qp))*dry;
+  if(tgp<0.0){
+   float dd=length(float2(ws-ps,wf-pf));float bw=clamp(60.0-0.8*tgp,60.0,250.0);
+   float side=ws>80.0?1.3:(wf>pf?1.0:0.0);
+   float bump=saturate(1.0-abs(dd-bw*0.45)/(bw*0.55));bump=bump*bump*(3.0-2.0*bump)*side*(0.75+0.25*nz);
+   float ri=max(0.0,RD(qp).r-tgp);float ad=ri*bump*0.5;
+   if(ad>0.0)D=max(D,min(D+ad,-0.5*tgp*bump));F=max(F,saturate(bump));
+  }
  }
 }
 float e=saturate(TH)*saturate(TP)*dry*(1.0-0.8*smoothstep(800.0,4000.0,V));
@@ -100,7 +107,7 @@ if(e>0.02){
   if(ad>0.0)D=max(D,min(D+ad,0.5*dep*bm));F=max(F,bm*0.5*e*te);
  }
 }
-float hn0=NAT(q);float h0=hn0+D;float T0=0.70*cs;float tb=floor(T*30.0);
+float h0=hn0+D;float T0=0.70*cs;float tb=floor(T*30.0);
 float oS=0.0;float iS=0.0;
 float2 o4[4]={float2(cs,0),float2(-cs,0),float2(0,cs),float2(0,-cs)};
 for(int i=0;i<4;i++){
@@ -126,8 +133,8 @@ for e in walk(SM):
 ins=cinputs(SM,old);log(f"old node {old.get_editor_property('description')} inputs {list(ins.keys())}")
 SM.modify()
 if GTEX and ins.get("G"):ins["G"].set_editor_property("texture",GTEX)
-NEED=["UV","P","G","Tr","CX","CY","PX","PY","UP","SX","SY","WX","WY","WD","T","DS","DR","VX","VY","TH","YW","TP"]
-MPCN={"CX":"SimCX","CY":"SimCY","PX":"SimPX","PY":"SimPY","SX":"ShipX","SY":"ShipY","WX":"WingX","WY":"WingY","WD":"WingDig","DS":"NearDepth","DR":"SandDry","VX":"ShipVX","VY":"ShipVY","TH":"Thrust","YW":"TrailYaw","TP":"TrailPressure"}
+NEED=["UV","P","G","Tr","CX","CY","PX","PY","UP","SX","SY","WX","WY","WD","T","DS","DR","VX","VY","TH","YW","TP","WZ","SVX","SVY","FVX","FVY","UX","UY","UZ"]
+MPCN={"CX":"SimCX","CY":"SimCY","PX":"SimPX","PY":"SimPY","SX":"ShipX","SY":"ShipY","WX":"WingX","WY":"WingY","WD":"WingDig","DS":"NearDepth","DR":"SandDry","VX":"ShipVX","VY":"ShipVY","TH":"Thrust","YW":"TrailYaw","TP":"TrailPressure","WZ":"WingZ","SVX":"WingSX","SVY":"WingSY","FVX":"WingFX","FVY":"WingFY","UX":"WingUX","UY":"WingUY","UZ":"WingUZ"}
 c=node(SM,unreal.MaterialExpressionCustom,-400,600,code=SIM,description="ScrapeSim2",output_type=F3);l=[]
 for nm in NEED:ci=unreal.CustomInput();ci.set_editor_property("input_name",nm);l.append(ci)
 c.set_editor_property("inputs",l)
