@@ -70,7 +70,7 @@ float2 dir=V>50.0?vv/V:fw;
 float dry=saturate(DR)*step(-800.0,GS(q));
 float p=max(WD,0.0)*dry;
 if(p>2.0){
- float2 A=float2(WX,WY);float Lw=max(V*0.04,30.0);
+ float2 A=float2(WX,WY);float Lw=max(V*0.09,30.0);float tq=dot(q-A,dir);
  float hw=clamp(40.0+p*1.2,60.0,300.0);float bw=hw*1.3;
  float2 c=SEGC(q,A,dir,Lw);float d=length(q-c);
  if(d<hw){float tg=-0.6*p*smoothstep(hw,hw*0.45,d);if(D>tg)D=tg;F=1.0;}
@@ -79,19 +79,20 @@ if(p>2.0){
   float ri=max(0.0,RD(qi).r-ti);
   float bump=saturate(1.0-abs(d-hw-bw*0.45)/(bw*0.55));bump=bump*bump*(3.0-2.0*bump);
   float nz=frac(sin(dot(floor(q/60.0),float2(12.9898,78.233)))*43758.5453);
-  D+=ri*bump*(0.75+0.5*nz);F=max(F,bump);
+  float wt=smoothstep(-Lw,-Lw+bw,tq);
+  D+=ri*bump*(0.75+0.5*nz)*wt;F=max(F,bump*wt);
  }
 }
 float e=saturate(TH)*saturate(TP)*dry*(1.0-0.8*smoothstep(800.0,4000.0,V));
 if(e>0.02){
  float2 E=S-fw*650.0;float Lj=600.0+900.0*e;float ew=180.0+120.0*e;
- float2 c=SEGC(q,E,fw,Lj);float de=length(q-c);float ax=saturate(-dot(c-E,fw)/Lj);
+ float2 c=SEGC(q,E,fw,Lj);float de=length(q-c);float ax=saturate(-dot(c-E,fw)/Lj);float te=smoothstep(-Lj,-Lj+ew,dot(q-E,fw));
  float dep=16.0*e*(1.0-0.6*ax);
  if(de<ew){float tg=-dep*smoothstep(ew,ew*0.3,de);if(D>tg)D=tg;F=max(F,0.6*e);}
  else if(de<ew*2.0){
   float2 qi=c+(q-c)*(ew*0.5/de);float ti=-dep*smoothstep(ew,ew*0.3,ew*0.5);
   float ri=max(0.0,RD(qi).r-ti);float bm=saturate(1.0-abs(de-ew*1.45)/(ew*0.5));
-  D+=ri*bm*1.1;F=max(F,bm*0.5*e);
+  D+=ri*bm*1.1*te;F=max(F,bm*0.5*e*te);
  }
 }
 float hn0=NAT(q);float h0=hn0+D;float T0=0.70*cs;float tb=floor(T*30.0);
