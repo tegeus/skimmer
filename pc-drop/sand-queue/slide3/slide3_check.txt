@@ -1,0 +1,12 @@
+bank 15: scrape6b depth 95 cm width 5.8 m berm 49 cm mass change +0.00
+bank 15: slide3 depth 95 cm width 5.8 m berm 42 cm mass change +0.00
+bank 30: scrape6b depth 119 cm width 4.8 m berm 53 cm mass change -0.00
+bank 30: slide3 depth 119 cm width 4.8 m berm 51 cm mass change +0.00
+bank 48: scrape6b depth 130 cm width 3.2 m berm 63 cm mass change +0.00
+bank 48: slide3 depth 121 cm width 3.2 m berm 58 cm mass change +0.00
+slope 20 deg untouched: max move 0.0 cm, mass change +0.00, disturbed cells after 0
+slope 20 deg disturbed in the middle: max move 0.0 cm, mass change +0.00, disturbed cells after 23
+slope 30 deg untouched: max move 0.0 cm, mass change +0.00, disturbed cells after 0
+slope 30 deg disturbed in the middle: max move 0.0 cm, mass change +0.00, disturbed cells after 23
+slope 35 deg untouched: max move 0.0 cm, mass change +0.00, disturbed cells after 0
+slope 35 deg disturbed in the middle: max move 9.5 cm, mass change +0.00, disturbed cells after 81
