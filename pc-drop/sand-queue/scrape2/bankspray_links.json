@@ -1,0 +1,15 @@
+{
+ "verify_titles": {
+  "K2Node_CallFunction_429": "Absolute (Float)",
+  "K2Node_CallFunction_430": "Map Range Clamped",
+  "K2Node_CallFunction_549": "float - float  (A <- K2Node_CallFunction_470 Lerp = ground height at the lower wing tip, B <- K2Node_CallFunction_472.Z = wing tip Z; output feeds the groove/WingDig chain)"
+ },
+ "break": [["K2Node_CallFunction_429","ReturnValue","K2Node_CallFunction_430","Value"]],
+ "link":  [["K2Node_CallFunction_549","ReturnValue","K2Node_CallFunction_430","Value"]],
+ "defaults": [["K2Node_CallFunction_430","InRangeA","-150.0"],["K2Node_CallFunction_430","InRangeB","20.0"]],
+ "rollback": {
+  "break": [["K2Node_CallFunction_549","ReturnValue","K2Node_CallFunction_430","Value"]],
+  "link":  [["K2Node_CallFunction_429","ReturnValue","K2Node_CallFunction_430","Value"]],
+  "defaults": [["K2Node_CallFunction_430","InRangeA","0.12"],["K2Node_CallFunction_430","InRangeB","0.45"]]
+ }
+}
