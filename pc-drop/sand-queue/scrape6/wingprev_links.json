@@ -1,0 +1,27 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "wingprev_graph.txt",
+ "insert_after": "the last DrawMaterialToRenderTarget of the scrape tick chain (draws MI_CV_ScrapeSimB into RT_CV_Scrape0)",
+ "break": [
+  [
+   "<LAST_DRAW>",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<LAST_DRAW>",
+   "then",
+   "K2Node_CallFunction_1500",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_1503",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ]
+}
