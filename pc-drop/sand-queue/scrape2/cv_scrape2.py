@@ -135,5 +135,10 @@ MEL.recompile_material(SM);log(f"sim saved {EAL.save_loaded_asset(SM)}")
 w=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 for i in (0,1):unreal.RenderingLibrary.clear_render_target2d(w,EAL.load_asset(f"{M}/RT_CV_Scrape{i}"),unreal.LinearColor(0,0,0,0))
 log("rts cleared")
+SWPO="float2 q=(WP+W).xy;float g=(WP+W).z;\nfloat Wd=25600.0;float2 b=float2(CX,CY)-Wd*0.5;float inn=(all(q>=b)&&all(q<b+Wd))?saturate(SO):0.0;\nfloat s=Texture2DSampleLevel(P,PSampler,frac(q/Wd),0).r*inn;\nfloat z=g<-820.0?min(g+s,max(g,-832.0)):g+s;\nreturn W+float3(0,0,z-g);"
+n=0
+for e in walk(NM):
+    if isinstance(e,unreal.MaterialExpressionCustom) and str(e.get_editor_property("description"))=="ScrapeWPO":NM.modify();e.set_editor_property("code",SWPO);n+=1
+MEL.recompile_material(NM);log(f"near ScrapeWPO water clamp {n} saved {EAL.save_loaded_asset(NM)}")
 if STEP=="on":set_mpc("ScrapeOn",1.0)
 log(f"SCRAPE2 {STEP.upper()} DONE");wd()
