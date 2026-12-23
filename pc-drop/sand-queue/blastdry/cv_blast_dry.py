@@ -8,7 +8,7 @@ if unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world() is
     unreal.log_error("[CobraVanguard] BLASTDRY stop Play first");raise SystemExit
 m=EAL.load_asset(M+"/M_CV_SandBlast")
 o=MEL.get_material_property_input_node(m,MP.MP_OPACITY)
-log(f"opacity node {o.get_name() if o else None} {o.get_editor_property('description') if o else ''}")
+log(f"opacity node {o.get_name() if o else None}")
 gate=isinstance(o,unreal.MaterialExpressionMultiply) and str(o.get_editor_property("desc"))=="BlastDryGate"
 if STEP=="restore":
     if gate:
