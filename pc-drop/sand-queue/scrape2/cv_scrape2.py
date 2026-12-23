@@ -50,7 +50,8 @@ if STEP=="off":
 NM=EAL.load_asset(M+"/M_CV_SandNear");GSL=None;GTEX=None
 for e in walk(NM):
     if isinstance(e,unreal.MaterialExpressionCustom) and str(e.get_editor_property("description"))=="NearPatch":
-        GSL=[l for l in str(e.get_editor_property("code")).splitlines() if l.startswith("#define GS(")][0]
+        _ls=str(e.get_editor_property("code")).splitlines();_gi=[i for i,l in enumerate(_ls) if l.startswith("#define GS(")][0]
+        GSL="\n".join([l for l in _ls[:_gi] if l.strip()]+[_ls[_gi]])
         GTEX=cinputs(NM,e).get("G").get_editor_property("texture")
 log(f"ground macro from NearPatch: {GSL}");log(f"ground tex {GTEX.get_path_name() if GTEX else None}")
 SIM=GSL.replace("GS(q)","GS(z)").replace("(q)","(z)")+r"""
