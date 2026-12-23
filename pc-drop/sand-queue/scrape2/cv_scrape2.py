@@ -107,6 +107,7 @@ if(e>0.02){
   if(ad>0.0)D=max(D,min(D+ad,0.5*dep*bm));F=max(F,bm*0.5*e*te);
  }
 }
+float bk0=saturate(TH)*saturate(TP)*saturate(DR);float2 BC=S-fw*400.0;
 float h0=hn0+D;float T0=0.70*cs;float tb=floor(T*30.0);
 float oS=0.0;float iS=0.0;
 float2 o4[4]={float2(cs,0),float2(-cs,0),float2(0,cs),float2(0,-cs)};
@@ -115,12 +116,13 @@ for(int i=0;i<4;i++){
  float2 mid=floor((q+o4[i]*0.5)/25.0+0.25);
  float h1=frac(sin(dot(mid+tb*0.37,float2(127.1,311.7)))*43758.5453);
  float vn=frac(sin(dot(floor(mid/6.0),float2(269.5,183.3)))*43758.5453);
- float Te=T0*(0.85+0.3*vn);float k=0.2*(0.35+0.65*h1);
- oS+=k*max(0.0,(h0-hn)-max(Te,hn0-nn));
- iS+=k*max(0.0,(hn-h0)-max(Te,nn-hn0));
+ float Te=T0*(0.85+0.3*vn);float bl=bk0*(1.0-smoothstep(900.0,1600.0,length(q+o4[i]*0.5-BC)));float fd=smoothstep(0.25,0.6,max(max(F,sn.g),bl));float k=0.2*(0.35+0.65*h1);
+ float Td=0.62*cs*(0.9+0.2*vn);
+ oS+=k*max(0.0,(h0-hn)-lerp(max(Te,hn0-nn),Td,fd));
+ iS+=k*max(0.0,(hn-h0)-lerp(max(Te,nn-hn0),Td,fd));
 }
-D=clamp(D-oS+iS,-200.0,120.0);float fl=oS+iS;
-F=max(F*0.9985,saturate(fl*0.5));
+D=clamp(D-oS+iS,-200.0,120.0);float fl=(oS+iS)*3.0;
+F=max(F*0.9985,saturate(fl*2.0));
 float2 rs=abs(q-S);float2 rc=abs(q-C);
 float fe=min(1.0-smoothstep(15000.0,17000.0,max(rs.x,rs.y)),1.0-smoothstep(W*0.5-1500.0,W*0.5-200.0,max(rc.x,rc.y)));
 D*=lerp(0.97,1.0,fe);F*=lerp(0.97,1.0,fe);
