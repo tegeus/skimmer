@@ -66,7 +66,7 @@ float3 s0=RD(q);float D=s0.r;float F=s0.g;
 float2 S=float2(SX,SY);float2 vv=float2(VX,VY);float V=length(vv);
 float yr=radians(YW);float2 fw=float2(cos(yr),sin(yr));
 float2 dir=V>50.0?vv/V:fw;
-float dry=saturate(DR);
+float dry=saturate(DR)*step(-800.0,GS(q));
 float p=max(WD,0.0)*dry;
 if(p>2.0){
  float2 A=float2(WX,WY);float Lw=max(V*0.04,30.0);
