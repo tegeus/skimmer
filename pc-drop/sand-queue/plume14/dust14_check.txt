@@ -1,0 +1,16 @@
+Test19 over pale sand (K15) t=0.5s: dust area 9% of frame, mean dust colour vs sand [180, 160, 133] vs [206, 182, 149], darker=True
+Test19 over pale sand (K15) t=1s: dust area 15% of frame, mean dust colour vs sand [177, 158, 131] vs [206, 182, 149], darker=True
+Test19 over pale sand (K15) t=2s: dust area 23% of frame, mean dust colour vs sand [177, 158, 132] vs [206, 182, 149], darker=True
+Test19 over pale sand (K15) t=3s: dust area 29% of frame, mean dust colour vs sand [178, 159, 132] vs [206, 182, 149], darker=True
+plume14 over pale sand (K15) t=0.5s: dust area 4% of frame, mean dust colour vs sand [211, 190, 162] vs [206, 182, 149], darker=False
+plume14 over pale sand (K15) t=1s: dust area 8% of frame, mean dust colour vs sand [211, 190, 162] vs [206, 182, 149], darker=False
+plume14 over pale sand (K15) t=2s: dust area 8% of frame, mean dust colour vs sand [209, 187, 157] vs [206, 182, 149], darker=False
+plume14 over pale sand (K15) t=3s: dust area 0% of frame, mean dust colour vs sand [206, 182, 149] vs [206, 182, 149], darker=False
+Test19 over orange sand (K30) t=0.5s: dust area 9% of frame, mean dust colour vs sand [173, 149, 120] vs [196, 155, 111], darker=True
+Test19 over orange sand (K30) t=1s: dust area 14% of frame, mean dust colour vs sand [171, 148, 120] vs [196, 155, 111], darker=True
+Test19 over orange sand (K30) t=2s: dust area 22% of frame, mean dust colour vs sand [173, 149, 120] vs [196, 155, 111], darker=True
+Test19 over orange sand (K30) t=3s: dust area 27% of frame, mean dust colour vs sand [172, 148, 120] vs [196, 155, 111], darker=True
+plume14 over orange sand (K30) t=0.5s: dust area 4% of frame, mean dust colour vs sand [205, 176, 144] vs [196, 155, 111], darker=False
+plume14 over orange sand (K30) t=1s: dust area 8% of frame, mean dust colour vs sand [205, 177, 145] vs [196, 155, 111], darker=False
+plume14 over orange sand (K30) t=2s: dust area 11% of frame, mean dust colour vs sand [202, 169, 134] vs [196, 155, 111], darker=False
+plume14 over orange sand (K30) t=3s: dust area 0% of frame, mean dust colour vs sand [196, 155, 111] vs [196, 155, 111], darker=False
