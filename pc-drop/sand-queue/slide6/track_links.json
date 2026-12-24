@@ -1,0 +1,27 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "track_graph.txt",
+ "insert_after": "the Set SimDT node added by slide4b (end of the scrape tick chain)",
+ "break": [
+  [
+   "<SET_SIMDT>",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<SET_SIMDT>",
+   "then",
+   "K2Node_CallFunction_1700",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_1709",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ]
+}
