@@ -1,0 +1,4 @@
+fps 20: mass +0.000 reach 16.5 m | t1: slid 241 m2, flowing 246 m2; t2: slid 238 m2, flowing 83 m2; t3: slid 234 m2, flowing 0 m2; t10: slid 186 m2, flowing 0 m2; t15: slid 126 m2, flowing 0 m2; t20: slid 1 m2, flowing 0 m2
+fps 30: mass +0.000 reach 16.5 m | t1: slid 236 m2, flowing 226 m2; t2: slid 232 m2, flowing 81 m2; t3: slid 229 m2, flowing 0 m2; t10: slid 183 m2, flowing 0 m2; t15: slid 121 m2, flowing 0 m2; t20: slid 2 m2, flowing 0 m2
+fps 45: mass +0.000 reach 16.5 m | t1: slid 233 m2, flowing 213 m2; t2: slid 229 m2, flowing 81 m2; t3: slid 226 m2, flowing 0 m2; t10: slid 180 m2, flowing 0 m2; t15: slid 119 m2, flowing 0 m2; t20: slid 3 m2, flowing 0 m2
+fps 60: mass +0.000 reach 16.8 m | t1: slid 232 m2, flowing 207 m2; t2: slid 228 m2, flowing 81 m2; t3: slid 226 m2, flowing 0 m2; t10: slid 178 m2, flowing 0 m2; t15: slid 120 m2, flowing 0 m2; t20: slid 3 m2, flowing 0 m2
