@@ -1,0 +1,27 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "simdt_graph.txt",
+ "insert_after": "the Set WingPY node added by scrape6 (end of the scrape tick chain)",
+ "break": [
+  [
+   "<SET_WINGPY>",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<SET_WINGPY>",
+   "then",
+   "K2Node_CallFunction_1601",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_1601",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ]
+}

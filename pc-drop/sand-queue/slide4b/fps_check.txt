@@ -1,0 +1,4 @@
+20 fps: passes/s 40, k scale 1.00, slide reach below groove at 1 s 10.0 m, at 4 s 9.5 m, settles (total flow under 5% of peak) at 2.175 s, mass change +0.000, scar 97 cm
+30 fps: passes/s 60, k scale 0.67, slide reach below groove at 1 s 9.5 m, at 4 s 9.5 m, settles (total flow under 5% of peak) at 2.15 s, mass change +0.000, scar 97 cm
+45 fps: passes/s 90, k scale 0.44, slide reach below groove at 1 s 9.0 m, at 4 s 9.2 m, settles (total flow under 5% of peak) at 2.1222222222222222 s, mass change +0.000, scar 97 cm
+60 fps: passes/s 120, k scale 0.33, slide reach below groove at 1 s 9.0 m, at 4 s 9.2 m, settles (total flow under 5% of peak) at 2.1166666666666667 s, mass change +0.000, scar 97 cm

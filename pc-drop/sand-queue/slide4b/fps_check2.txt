@@ -1,0 +1,36 @@
+20 fps bank 15: 5.8 m x 95 cm -> 5.8 m x 95 cm, mass +0.00
+20 fps bank 30: 4.5 m x 119 cm -> 4.8 m x 119 cm, mass -0.00
+20 fps bank 48: 3.2 m x 143 cm -> 3.2 m x 122 cm, mass +0.00
+20 fps slope 20 untouched: max change 0.0 cm, mass +0.000
+20 fps slope 20 disturbed: max change 0.0 cm, mass +0.000
+20 fps slope 27 untouched: max change 0.0 cm, mass +0.000
+20 fps slope 27 disturbed: max change 2.6 cm, mass +0.000
+20 fps slope 31 untouched: max change 0.0 cm, mass +0.000
+20 fps slope 31 disturbed: max change 6.0 cm, mass +0.000
+30 fps bank 15: 5.8 m x 95 cm -> 5.8 m x 95 cm, mass +0.00
+30 fps bank 30: 4.5 m x 119 cm -> 4.8 m x 119 cm, mass -0.00
+30 fps bank 48: 3.2 m x 143 cm -> 3.2 m x 122 cm, mass +0.00
+30 fps slope 20 untouched: max change 0.0 cm, mass +0.000
+30 fps slope 20 disturbed: max change 0.0 cm, mass +0.000
+30 fps slope 27 untouched: max change 0.0 cm, mass +0.000
+30 fps slope 27 disturbed: max change 2.6 cm, mass +0.000
+30 fps slope 31 untouched: max change 0.0 cm, mass +0.000
+30 fps slope 31 disturbed: max change 6.0 cm, mass +0.000
+45 fps bank 15: 5.8 m x 95 cm -> 5.8 m x 95 cm, mass +0.00
+45 fps bank 30: 4.5 m x 119 cm -> 5.0 m x 119 cm, mass -0.00
+45 fps bank 48: 3.2 m x 143 cm -> 3.2 m x 122 cm, mass +0.00
+45 fps slope 20 untouched: max change 0.0 cm, mass +0.000
+45 fps slope 20 disturbed: max change 0.0 cm, mass +0.000
+45 fps slope 27 untouched: max change 0.0 cm, mass +0.000
+45 fps slope 27 disturbed: max change 2.6 cm, mass -0.000
+45 fps slope 31 untouched: max change 0.0 cm, mass +0.000
+45 fps slope 31 disturbed: max change 6.0 cm, mass +0.000
+60 fps bank 15: 5.8 m x 95 cm -> 5.8 m x 95 cm, mass +0.00
+60 fps bank 30: 4.5 m x 119 cm -> 4.8 m x 119 cm, mass +0.00
+60 fps bank 48: 3.2 m x 143 cm -> 3.2 m x 122 cm, mass -0.00
+60 fps slope 20 untouched: max change 0.0 cm, mass +0.000
+60 fps slope 20 disturbed: max change 0.0 cm, mass +0.000
+60 fps slope 27 untouched: max change 0.0 cm, mass +0.000
+60 fps slope 27 disturbed: max change 2.6 cm, mass +0.000
+60 fps slope 31 untouched: max change 0.0 cm, mass +0.000
+60 fps slope 31 disturbed: max change 6.0 cm, mass +0.000
