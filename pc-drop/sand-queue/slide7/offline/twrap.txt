@@ -1,0 +1,2 @@
+frame, R max, G max, groove cells: [(44, 0.800000011920929, 1.0, 206), (45, 0.0, 0.0, 0), (46, 0.0, 0.0, 0)]
+debug 2 raw fine sample: R max 0.80 G max 1.00
