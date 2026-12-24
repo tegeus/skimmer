@@ -1,0 +1,11 @@
+bank 15: depth 95->95 cm, width 5.8->5.8 m, berm 49->38, mass +0.00
+bank 30: depth 119->119 cm, width 4.5->5.0 m, berm 62->48, mass -0.00
+bank 48: depth 143->119 cm, width 3.2->3.5 m, berm 76->55, mass -0.00
+slope 20 untouched: max change 0.0 cm, mass +0.000, slide reach 0.0 m
+slope 20 disturbed: max change 0.0 cm, mass +0.000, slide reach 0.0 m
+slope 27 untouched: max change 0.0 cm, mass +0.000, slide reach 0.0 m
+slope 27 disturbed: max change 2.6 cm, mass +0.000, slide reach 1.0 m
+slope 31 untouched: max change 0.0 cm, mass +0.000, slide reach 0.0 m
+slope 31 disturbed: max change 6.3 cm, mass -0.000, slide reach 2.2 m
+slope 38 untouched: max change 0.0 cm, mass +0.000, slide reach 0.0 m
+slope 38 disturbed: max change 6.9 cm, mass +0.000, slide reach 5.5 m
