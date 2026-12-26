@@ -70,7 +70,7 @@ c_w=cust(dm,WPO,["U","D","E","P","VX","VY","WX","WY","WZ","WD","DRY","T","CP","W
 c_o=cust(dm,CARD,["U","D","E","P","VX","VY","WX","WY","WZ","WD","DRY","T"],-900,300,"SheetAlpha",F1)
 c_s=cust(dm,TUV,["U","D"],-1100,420,"SheetUV",unreal.CustomMaterialOutputType.CMOT_FLOAT2)
 smp=node(dm,unreal.MaterialExpressionTextureSample,-850,420);smp.set_editor_property("texture",tx)
-try:smp.set_editor_property("sampler_type",unreal.MaterialSamplerType.SAMPLERTYPE_GRAYSCALE)
+try:smp.set_editor_property("sampler_type",unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
 except Exception as ex:log(f"sampler type {ex}")
 c_c=cust(dm,COL,["D"],-900,0,"SheetColour",F3)
 for n_ in (c_w,c_o,c_c,c_s):
