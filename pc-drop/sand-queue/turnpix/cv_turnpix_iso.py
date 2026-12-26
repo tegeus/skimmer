@@ -52,7 +52,6 @@ def add_mpc(name,val=0.0):
 SIMR=[('float tg=-dmax*(1.0-pow(saturate(ax/hh),ex))', 'float tg=-dmax*(1.0-pow(saturate(sqrt(ax*ax+4900.0/(Wb*Wb))/hh),ex))')]
 WBR=[('*','return float4(0.0,0.0,0.0,0.0);')]
 import json
-BK=os.path.join(os.path.dirname(OUT),"sand9f_backup.json")
 def cfind(m,desc):
     r=[e for e in walk(m) if isinstance(e,unreal.MaterialExpressionCustom) and str(e.get_editor_property("description"))==desc]
     return r[0] if r else None
