@@ -1,6 +1,6 @@
 COMMON="""
 float s1=D.x;float s2=D.y;float s3=E.y;
-float on=step(frac(s2*7.77+s1*3.3),0.45);
+float on=step(frac(s2*7.77+s1*3.3),0.58);
 float2 vel=float2(VX,VY);float V=length(vel);float2 f=V>10.0?vel/V:float2(1,0);float2 r=float2(-f.y,f.x);
 float sd=dot(float2(WX,WY)-P.xy,r)>0.0?1.0:-1.0;
 float L=s1<0.75?0.3:0.7;float a=frac(T/L+s3)*L;
@@ -21,7 +21,7 @@ float dc=length(C-CP);
 float sz=lerp(150.0,650.0,saturate(a/0.4))*(0.6+0.8*frac(s1*7.3+s2*3.1))*(0.6+0.4*sv)*step(0.001,amt)*lerp(0.35,1.0,saturate((dc-1500.0)/3500.0));
 float3 d=(C-CP)/max(dc,1.0);
 float3 sp=P-CP;float tl=saturate(dot(C-CP,sp)/max(dot(sp,sp),1.0));float pd=length(C-CP-sp*tl);
-sz*=lerp(1.0,smoothstep(500.0,1300.0,pd),smoothstep(0.6,0.8,tl)*(1.0-step(0.98,tl)));
+sz*=lerp(1.0,smoothstep(200.0+800.0*tl,500.0+1300.0*tl,pd),smoothstep(0.05,0.25,tl)*(1.0-step(0.98,tl)));
 float3 ax=vw-d*dot(vw,d);ax=length(ax)>1.0?normalize(ax):normalize(cross(d,float3(0,0,1))+float3(0.0001,0,0));
 float3 ay=normalize(cross(ax,d));
 float2 q=U-0.5;
