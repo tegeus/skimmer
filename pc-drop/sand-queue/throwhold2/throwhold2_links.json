@@ -1,0 +1,53 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "throwhold2_graph.txt",
+ "step1_remove_14c": "delete every node 14c pasted (the 61 nodes from throwhold_graph.txt), then heal: <BEFORE_14C>.then -> <AFTER_14C>.execute, where BEFORE_14C is the Set SimDT node that fed the 14c chain and AFTER_14C is the node the last 14c Set (ThrHVY) fed",
+ "step2_insert_after": "<SET_SHIPVY>: the last SetScalarParameterValue in the tick that writes ShipVY (worker positions 209-227), after WingX/Y/Z, WingDig and ShipVX/VY are all set",
+ "break": [
+  [
+   "<SET_SHIPVY>",
+   "then",
+   "<AFTER_SHIPVY>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<BEFORE_14C>",
+   "then",
+   "<AFTER_14C>",
+   "execute"
+  ],
+  [
+   "<SET_SHIPVY>",
+   "then",
+   "K2Node_CallFunction_2801",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_2883",
+   "then",
+   "<AFTER_SHIPVY>",
+   "execute"
+  ]
+ ],
+ "mpc": [
+  "ThrT",
+  "ThrPS",
+  "ThrPE",
+  "ThrCS",
+  "ThrLD",
+  "ThrPX",
+  "ThrPY",
+  "ThrPZ",
+  "ThrPD",
+  "ThrPVX",
+  "ThrPVY",
+  "ThrHX",
+  "ThrHY",
+  "ThrHZ",
+  "ThrHVX",
+  "ThrHVY",
+  "ThrHD"
+ ]
+}
