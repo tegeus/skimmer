@@ -1,0 +1,46 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "throwhold_graph.txt",
+ "insert_after": "the Set SimDT node (slide4b), at the end of the scrape tick chain, so WingDig/WingX/Y/Z/ShipVX/VY are already set this tick",
+ "break": [
+  [
+   "<SET_SIMDT>",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<SET_SIMDT>",
+   "then",
+   "K2Node_CallFunction_2601",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_2660",
+   "then",
+   "<NEXT>",
+   "execute"
+  ]
+ ],
+ "mpc_new": [
+  "ThrT",
+  "ThrCS",
+  "ThrLD",
+  "ThrPS",
+  "ThrPE",
+  "ThrPX",
+  "ThrHX",
+  "ThrPY",
+  "ThrHY",
+  "ThrPZ",
+  "ThrHZ",
+  "ThrPD",
+  "ThrHD",
+  "ThrPVX",
+  "ThrHVX",
+  "ThrPVY",
+  "ThrHVY"
+ ]
+}
