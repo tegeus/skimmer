@@ -1,0 +1,4 @@
+import os, unreal
+P=os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()),"Scripts","claude","p17dbg","build_grain_test3.py")
+G=dict(__name__="__main__",MODE4=True,MODE5=True,MODE6=True,MODE7=True,MODE8=True,MODE10=True,PLUME=True,PLUMEKINDS=('sheet','clod'),SHEET2=True,CLOD2=True,WETKILL=True,GRAIN3=True,GRAIN4=True,GRAIN5=True,DUST6=True,DUST7=True,WALL=True,WALLNF=True,PLUMECOL={"sheet":(0.58,0.44,0.29,0.38),"clod":(0.30,0.21,0.12,1.0)},DUSTA=0.2,DBGCOL={"Wake":(1,0,0),"WakeClumps":(1,0.5,0),"Dig":(0,1,0),"DigClumps":(0,0.35,0),"WakeDust":(0,0,1),"DigDust":(0,1,1),"PlumeSheet":(1,0,1),"PlumeClods":(1,1,0),"SandWall":(0.02,0.02,0.02),"SandWallNF":(0.5,0,1)},NN_OVERRIDE="NS_CV_SandDbgA",LOGNAME="build_sanddbgA.txt")
+exec(compile(open(P,encoding="utf-8").read(),P,"exec"),G)
