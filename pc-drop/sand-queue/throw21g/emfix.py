@@ -1,0 +1,7 @@
+import sys,ast
+f=sys.argv[1];s=open(f).read()
+a='EM=("float3 sc=SC"+("/max(View.PreExposure,1e-6)" if PREX else "")+";\\nfloat sky=saturate(((SC.b-SC.r)/max(dot(SC,float3(0.3,0.59,0.11)),1e-6)-0.05)*3.0);\\nfloat3 g=sc*Q.z*LGV;\\nfloat3 sk=float3(0.70,0.57,0.42)*0.62*KSV*Q.z;\\nreturn lerp(g,sk,sky);\\n").replace("LGV",f"{LG:.4f}").replace("KSV",f"{KS:.4f}")'
+b2='KSK=float(globals().get("KSK",1.0));KLO=float(globals().get("KLO",0.45));KHI=float(globals().get("KHI",1.15))\nlog(f"tan colour KSK {KSK} KLO {KLO} KHI {KHI}")\nEM=("float3 sc=SC"+("/max(View.PreExposure,1e-6)" if PREX else "")+";\\nfloat3 w=float3(0.3,0.59,0.11);\\nfloat3 sk=float3(0.70,0.57,0.42)*0.62*KSV*Q.z;\\nfloat k=clamp(dot(sc*Q.z*LGV,w)/max(dot(sk,w),1e-6),KLOV,KHIV);\\nreturn sk*k;\\n").replace("LGV",f"{LG:.4f}").replace("KSV",f"{KS*KSK:.4f}").replace("KLOV",f"{KLO:.4f}").replace("KHIV",f"{KHI:.4f}")'
+new='KSKY=float(globals().get("KSKY",0.85));GH0=float(globals().get("GH0",0.15))\nlog(f"colour: ground behind = its own colour, sky behind = sand hue x sky brightness x KSKY {KSKY}")\nEM=("float3 sc=SC"+("/max(View.PreExposure,1e-6)" if PREX else "")+";\\nfloat L=max(dot(sc,float3(0.3,0.59,0.11)),1e-6);\\nfloat gnd=saturate(((sc.r-sc.b)/L-GH0V)*4.0);\\nfloat3 g=sc*Q.z*LGV;\\nfloat3 sk=float3(1.39,0.90,0.49)*L*Q.z*KSKYV;\\nreturn lerp(sk,g,gnd);\\n").replace("LGV",f"{LG:.4f}").replace("KSKYV",f"{KSKY:.4f}").replace("GH0V",f"{GH0:.4f}")'
+n=s.count(a)+s.count(b2);assert n==1,n
+s=s.replace(a,new).replace(b2,new);ast.parse(s);open(f,'w').write(s);print('emfix ok',f)
