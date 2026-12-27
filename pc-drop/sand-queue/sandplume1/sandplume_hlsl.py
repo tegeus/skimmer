@@ -93,17 +93,29 @@ DBG_P=DBG+"return pg;\n#undef CLP\n#undef CLV\n"
 DBG_I=DBG+"return float3(min(al,1.0),Lp/Rw,lit);\n#undef CLP\n#undef CLV\n"
 DBG_S=DBG+"return ax*(Lp+2.0*Rw);\n#undef CLP\n#undef CLV\n"
 DBG_W=DBG+"return float3(Rw,0,0);\n#undef CLP\n#undef CLV\n"
+DBG_Q=DBG+"return float3(frac(sd*0.37+qi*0.618),0,0);\n#undef CLP\n#undef CLV\n"
 OPA=r'''
+float2 gfw=max(fwidth(U),float2(1e-5,1e-5));float2 Ng=clamp(exp2(round(log2(1.0/(GPXV*gfw)))),1.0,512.0);
+float2 gc=floor(U*Ng);float2 gf=frac(U*Ng)-0.5;
+float gh=frac(sin(dot(gc,float2(12.9898,78.233))+Q.w*91.7)*43758.5453);float gh2=frac(gh*17.13+0.31);
+float gon=step(gh,GDENV)*step(length(gf+(float2(gh2,frac(gh*7.7))-0.5)*0.3),0.45);
+float gfa=saturate(min(Ng.x,Ng.y)/3.0-0.34);float gm=lerp(GDENV*0.6,gon,gfa);
+
 float w=max(1.0-U.x,0.06);float dy=(U.y-0.5)*3.0/w;float L=Q.y+2.0;float t=U.x*L-1.0;
 float o=Q.x*exp(-2.2*dy*dy)*saturate(1.0+t)*saturate((L-1.0-t)*0.7+0.3);
 float dsh=saturate(1.0-abs(frac(t*0.5+Q.w)*2.0-1.0)*1.6);
-return o*lerp(1.0,dsh*1.6,saturate((L-3.0)*0.25));
+return saturate(o*lerp(1.0,dsh*1.6,saturate((L-3.0)*0.25))*lerp(1.0,gm*GBOOSTV,GRAINV));
 '''
 EMI=r'''
 if(Q.z<0.0)return float3(0,0,0);
-return SANDCOL*KSV*lerp(DARKV,CAPV,Q.z);
+float2 gfw=max(fwidth(U),float2(1e-5,1e-5));float2 Ng=clamp(exp2(round(log2(1.0/(GPXV*gfw)))),1.0,512.0);
+float2 gc=floor(U*Ng);float2 gf=frac(U*Ng)-0.5;
+float gh=frac(sin(dot(gc,float2(12.9898,78.233))+Q.w*91.7)*43758.5453);float gh2=frac(gh*17.13+0.31);
+float gon=step(gh,GDENV)*step(length(gf+(float2(gh2,frac(gh*7.7))-0.5)*0.3),0.45);
+float gfa=saturate(min(Ng.x,Ng.y)/3.0-0.34);float gm=lerp(GDENV*0.6,gon,gfa);
+return SANDCOL*KSV*lerp(DARKV,CAPV,Q.z)*lerp(1.0,0.55+0.75*gh2,GRAINV*gfa);
 '''
-KV=dict(WFOOTV=5.0,DHKV=6.0,SIDEV=-1.0,GL0V=15000.0,GL1V=33000.0,FOUTV=2.0,FOOTV=2.0,NUSEV=14.0,SHKV=0.06,DARKV=0.6,CAPV=1.05,NQV=float(NQ),QPSV=float(QPS),QPCV=float(QPC),NDV=float(ND),LIFEV=5.0,FFV=0.45,FUPV=0.9,WETZV=-835.0,LNEARV=6.0,LFARV=10.0,HKV=0.8,WKV=1.0,FHKV=1.2,FWKV=1.3,OWKV=1.0,DKV=4.5,FBKV=1.2,SMFV=0.5,DGKV=1.0,TAUV=0.8,TSHV=2.5,SHV=0.03,NF0V=2500.0,NF1V=7000.0,PXAV=0.0011)
+KV=dict(GPXV=2.0,GDENV=0.55,GBOOSTV=2.2,GRAINV=1.0,WFOOTV=5.0,DHKV=6.0,SIDEV=-1.0,GL0V=15000.0,GL1V=33000.0,FOUTV=2.0,FOOTV=2.0,NUSEV=14.0,SHKV=0.06,DARKV=0.6,CAPV=1.05,NQV=float(NQ),QPSV=float(QPS),QPCV=float(QPC),NDV=float(ND),LIFEV=5.0,FFV=0.45,FUPV=0.9,WETZV=-835.0,LNEARV=6.0,LFARV=10.0,HKV=0.8,WKV=1.0,FHKV=1.2,FWKV=1.3,OWKV=1.0,DKV=6.0,FBKV=1.2,SMFV=0.5,DGKV=1.0,TAUV=0.8,TSHV=2.5,SHV=0.03,NF0V=2500.0,NF1V=7000.0,PXAV=0.0011)
 VARS={"base":{},"lite":dict(NUSEV=8.0,DKV=6.0),"dense":dict(DKV=7.0,FOOTV=3.0),"short":dict(LIFEV=3.0,TSHV=1.5,FOUTV=1.2),"long":dict(LIFEV=8.0,TSHV=4.0,FOUTV=3.0),"fingers":dict(FFV=0.62,DKV=5.2),"tall":dict(FHKV=2.5,FWKV=2.0,HKV=1.5,WKV=1.3),"fan":dict(FHKV=2.5,FWKV=1.0,OWKV=4.0,HKV=1.5,WKV=1.3)}
 SANDCOL='float3(0.62,0.40,0.22)'
 def fill(code,kv,sun,ks=1.0,k1=0.3):
