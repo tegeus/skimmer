@@ -11,9 +11,9 @@ def opa(u,v,q,pk):
     if md>25:
         vv=(v-0.5)*2;w=np.exp(-3*vv*vv);st=0.75+0.25*np.sin(vv*7+sdw*40);a1=np.clip((1-u)/0.45,0,1);a2=np.clip(u/0.25,0,1);tp=a1*a1*(3-2*a1)*a2*a2*(3-2*a2);return q[0]*w*tp*np.clip(st,0,1)
     if md>15:
-        r=np.hypot(u-0.5,v-0.5)*2;gx=np.floor(u*36);gy=np.floor(v*36);g=(np.sin(gx*12.9898+gy*78.233+sdw*97)*43758.55)%1
-        g2=(np.sin(np.floor(u*11)*39.3+np.floor(v*11)*11.7+sdw*13)*24634.6)%1;t=np.clip((1-r)/0.75,0,1);sm=t*t*(3-2*t)
-        return q[0]*sm*(0.25+0.75*(g>=0.45))*(0.6+0.4*g2)
+        an=np.arctan2(v-0.5,u-0.5);r=np.hypot(u-0.5,v-0.5)*2*(1+0.28*np.sin(an*3+sdw*31)+0.18*np.sin(an*5+sdw*57));gx=np.floor(u*36);gy=np.floor(v*36);g=(np.sin(gx*12.9898+gy*78.233+sdw*97)*43758.55)%1
+        g2=(np.sin(np.floor(u*11)*39.3+np.floor(v*11)*11.7+sdw*13)*24634.6)%1;t=np.clip((1-r)/0.85,0,1);sm=t*t*(3-2*t)
+        return q[0]*sm*(0.4+0.6*(g>=0.4))*(0.7+0.3*g2)
     return opa_g(u,v,q,pk)
 rg=np.random.default_rng(5);h=rg.random((NQ,3)).astype(np.float32)
 Dq=h[:,:2];Eq=np.stack([h[:,2],(np.arange(NQ)+0.5)/NQ],-1).astype(np.float32)

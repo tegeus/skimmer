@@ -48,16 +48,17 @@ float ps=dot(SN,fw)*(c4-0.5)*2.0+dot(SN,ow3)*(c5-0.5)*2.0+SN.z*(c6-0.5)*2.0;
 float3 off=pg-pcn;float sdv=dot(off,SN)/(150.0+0.8*length(off))*(1.0-0.7*saturate((length(pg-CP)-FS0V)/FS1V));
 float hp=frac(ci*0.6180339);
 float3 pcol=float3(L0.xy,Z+HCV*(0.4+0.6*sc)*saturate(ac/2.5));float sv=dot(normalize(pg-pcol+float3(0,0,1)),SN);float core=1.0-saturate(length(pg-pcn)/(jr*3.0+300.0));
-float Ts=clamp((TS0V+ZFKV*zf+0.15*ps+0.15*tanh(sdv*1.5)+SVKV*sv-COKV*core*(1.0-max(sv,0.0))-0.12*vl)*(0.85+0.25*hp),0.03,1.0);
+float Ts=clamp((TS0V+ZFKV*zf+0.15*ps+0.15*tanh(sdv*1.5)+SVKV*sv-COKV*core*(1.0-max(sv,0.0))*(1.0-0.6*kc)-0.12*vl+0.06*kc)*(0.85+0.25*hp),0.03,1.0);
 float Fc=(0.22+0.95*Ts)*1.12/0.913;
 float3 rv=vg-CRKV*float3(VX,VY,0);float3 seg=-rv*SHV;
 float dcm=max(length(pg-CP),1.0);float3 dv=(pg-CP)/dcm;
 float fs=saturate((dcm-FS0V)/FS1V);float Rw=max(RGV,dcm*PXAV)*(lnd>0.5?1.8:1.0);
 float hz=max(pg.z-Z,0.0);
 if(kc>0.5){Rw=(BRV+BGV*min(ac,4.0))*(0.7+0.6*h4);seg=float3(0,0,0);}
+float bfd=kc>0.5?saturate((5.0-ac)/2.0)*saturate((hz-800.0)/1500.0)*saturate(ac/0.4):1.0;
 if(vl>0.5){seg=float3(0,0,-1.0)*hz*VLKV*saturate(ac/1.2);Rw=max(VWV,dcm*VWPV)*(0.6+0.8*h6)*(1.0+0.3*min(ac,4.0));}
-float3 sp=seg-dv*dot(seg,dv);float Lp=kc>0.5?0.0:(vl>0.5?length(sp):min(length(sp),Rw*LCPV));float3 ax=Lp>0.01?sp/Lp:normalize(cross(dv,float3(0,0,1))+float3(0.0001,0,0));float3 ay=normalize(cross(ax,dv));
-float al=(kc>0.5?ABV:(vl>0.5?AVLV*(vg.z<0.0?1.0:0.5):ALV))*(kc+vl>0.5?1.0:min(1.0,Rw/max(Lp,Rw)*1.6+0.3))*fin*(lnd>0.5?(vl+kc>0.5?0.0:0.8*pat):1.0)*saturate((dcm-NF0V)/NF1V)*pf;
+float3 sp=seg-dv*dot(seg,dv);float spl=length(sp);float Lp=kc>0.5?0.0:(vl>0.5?spl:min(spl,Rw*LCPV));float3 ax=spl>0.01?sp/spl:normalize(cross(dv,float3(0,0,1))+float3(0.0001,0,0));float3 ay=normalize(cross(ax,dv));
+float al=(kc>0.5?ABV:(vl>0.5?AVLV*(vg.z<0.0?1.0:0.5):ALV))*(kc+vl>0.5?1.0:min(1.0,Rw/max(Lp,Rw)*1.6+0.3))*fin*(lnd>0.5?(vl+kc>0.5?0.0:0.8*pat):1.0)*saturate((dcm-NF0V)/NF1V)*pf*bfd;
 float3 spp=P-CP;float ss=max(dot(spp,spp),1.0);float tr=dot(pg-CP,spp)/ss;float tl2=saturate(tr);float pd=length(pg-CP-spp*tl2);
 al*=lerp(1.0,smoothstep(150.0+250.0*tl2,350.0+450.0*tl2,pd),smoothstep(0.05,0.25,tl2)*(1.0-step(1.0+900.0*rsqrt(ss),tr)));
 float nS=kc>0.5?20.0:(vl>0.5?30.0:4.0);
@@ -78,7 +79,7 @@ PK=dict(SBN=8,SBW=1.5,SBL=6.0)
 OPA=r'''
 float md=floor(Q.w);float sdw=frac(Q.w);
 if(md>25.0){float u=U.x;float v=(U.y-0.5)*2.0;float w=exp(-3.0*v*v);float st=0.75+0.25*sin(v*7.0+sdw*40.0);float tp=smoothstep(1.0,0.55,u)*smoothstep(0.0,0.25,u);return Q.x*w*tp*saturate(st);}
-if(md>15.0){float2 c=U-0.5;float r=length(c)*2.0;float2 gc=floor(U*36.0);float g=frac(sin(dot(gc,float2(12.9898,78.233))+sdw*97.0)*43758.55);float g2=frac(sin(dot(floor(U*11.0),float2(39.3,11.7))+sdw*13.0)*24634.6);return Q.x*smoothstep(1.0,0.25,r)*(0.25+0.75*step(0.45,g))*(0.6+0.4*g2);}
+if(md>15.0){float2 c=U-0.5;float an=atan2(c.y,c.x);float r=length(c)*2.0*(1.0+0.28*sin(an*3.0+sdw*31.0)+0.18*sin(an*5.0+sdw*57.0));float2 gc=floor(U*36.0);float g=frac(sin(dot(gc,float2(12.9898,78.233))+sdw*97.0)*43758.55);float g2=frac(sin(dot(floor(U*11.0),float2(39.3,11.7))+sdw*13.0)*24634.6);return Q.x*smoothstep(1.0,0.15,r)*(0.4+0.6*step(0.4,g))*(0.7+0.3*g2);}
 float KL=Q.y+3.0+SBL;float t=U.x*KL-1.5;float y=(U.y-0.5)*(3.0+2.0*SBW);float tr=1.0;
 float nS=md;
 for(int i=0;i<SBN;i++){float fi=float(i);float o=(frac(sin(sdw*91.7+fi*17.13)*43758.55)*2.0-1.0)*SBW;float sh=frac(sin(sdw*37.3+fi*29.71)*24634.6)*SBL;
