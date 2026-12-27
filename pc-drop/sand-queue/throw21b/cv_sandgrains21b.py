@@ -56,12 +56,12 @@ for k in list(KV):
     KV[k]=float(globals().get(g,KV[k]))
 for k in list(PK):PK[k]=globals().get(k,PK[k])
 LG=float(globals().get("LG",1.0));PREX=globals().get("PREX",True);MERGE=globals().get("MERGE",True);TPASS=globals().get("TPASS","before")
-KBR=float(globals().get("KBR",1.0));KBU=float(globals().get("KBU",0.8));KBF=float(globals().get("KBF",1.0))
+KBR=float(globals().get("KBR",1.0));KBU=float(globals().get("KBU",0.8));KBF=float(globals().get("KBF",1.0));KBS0=float(globals().get("KBS0",0.25));KBSR=float(globals().get("KBSR",0.6))
 BOOST=all(n in names for n in ("PlC_S","PlC_K","PlC_T1")) and globals().get("BOOST",True)
 log(f"boost {'on' if BOOST else 'off (plpool values not in MPC)'} KBR {KBR} KBU {KBU} KBF {KBF} merge {MERGE} tpass {TPASS}")
 def addboost(c):
     if not BOOST:return c
-    kb="float kb=saturate(QS)*(1.0-step(0.5,QK))*saturate(1.0-(TT-QT1)/%.4f);"%KBF
+    kb="float kb=saturate((QS-%.4f)/%.4f)*"%(KBS0,KBSR)+"(1.0-step(0.5,QK))*saturate(1.0-(TT-QT1)/%.4f);"%KBF
     a="float c3=";assert c.count(a)==1;c=c.replace(a,kb+"\n"+a)
     b="if(c3>saturate(I*RKV)";assert c.count(b)==1;c=c.replace(b,"if(c3>saturate((1.0+%.4f*kb)*I*RKV)"%KBR)
     c2,n=re.subn(r"float upk=lerp\(([^;]*)\);",lambda m:"float upk=lerp(%s)*(1.0+%.4f*kb);"%(m.group(1),KBU),c);assert n==1

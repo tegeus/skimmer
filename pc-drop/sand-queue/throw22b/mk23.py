@@ -9,7 +9,7 @@ hdr=r'''float gi=floor(E.y*64000.0+0.01);int sl=min(int(gi/QPSV),15);
 float X0=0.0;float Y0=0.0;float DXs=0.0;float DYs=0.0;float VXs=0.0;float VYs=0.0;float W=0.0;float T0=0.0;float T1=0.0;float Sx=0.0;float Z=0.0;float KK=1.0;
 @BR@switch(sl){
 '''+''.join(f"case {s}:X0=P{s}X0;Y0=P{s}Y0;DXs=P{s}DX;DYs=P{s}DY;VXs=P{s}VX;VYs=P{s}VY;W=P{s}W;T0=P{s}T0;T1=P{s}T1;Sx=P{s}S;Z=P{s}Z;KK=P{s}K;break;\n" for s in range(16))+r'''default:break;}
-float2 DD=float2(DXs,DYs);float2 V0=float2(VXs,VYs);float sc=saturate(Sx);float okq=1.0;
+float2 DD=float2(DXs,DYs);float2 V0=float2(VXs,VYs);float sc=saturate((Sx-SMINV)/SRNV);float okq=1.0;
 '''
 rest='\n'.join(L[3:])
 # rr/pf line kept; then early out after pf
@@ -45,6 +45,6 @@ out=src+"\n# ---- 23: early-out, switch slot fetch, distance thinning\n"
 for k,v in C.items():out+=f"{k}={v!r}\n"
 for k,v in U.items():out+=f"UE_{k}={v!r}\n"
 out+="OPA="+repr(tri.opa22(G.OPA))+"\n"
-out+="KV.update(THV=35000.0,KPMV=0.5)\n"
+out+="KV.update(THV=35000.0,KPMV=0.5,SMINV=0.25,SRNV=0.6)\n"
 open('/tmp/p23/plume_hlsl23.py','w').write(out)
 print(len(U['FLIGHT']),U['FLIGHT'].count('[branch]'))
