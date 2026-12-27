@@ -37,9 +37,9 @@ float up=(fast>0.5?(9000.0+5000.0*c5)*FUPV*(0.5+0.5*S)*sqrt(FHKV)*pow(saturate(V
 float Dc=fast>0.5?(1000.0+1000.0*c6)*FHKV:(20000.0+40000.0*c6)*HKV;
 float2 vh=fw*V*(fast>0.5?(FVFV+0.07*c7):0.55+0.30*c7)+inn*(fast>0.5?(1200.0+3800.0*c8)*FWKV*OWKV:(500.0+1500.0*c8)*wb*WKV)*S*spf;
 float Dh=(fast>0.5?(15000.0+10000.0*c9)*FWKV*FDHV:(2500.0+2500.0*c9)*WKV*DHKV);
-float sh=max(length(vh),1.0);float2 dh=vh/sh;float wc=sqrt(981.0/Dc);float vt=sqrt(981.0*Dc);
-#define CLP(t) (float3(src+dh*Dh*log(1.0+sh*(t)/Dh),Z+20.0+Dc*log(1.0+up*(t)/Dc)-Dc*(wc*(t)+log(0.5+0.5*exp(-2.0*wc*(t))))))
-#define CLV(t) (float3(dh*sh/(1.0+sh*(t)/Dh),up/(1.0+up*(t)/Dc)-vt*tanh(wc*(t))))
+float sh=max(length(vh),1.0);float2 dh=vh/sh;float hT=fast*FHTV*(0.8+0.4*c9);float2 oH=vh-fw*dot(vh,fw);float Wq=abs(W)<1e-3?(W<0.0?-1e-3:1e-3):W;float2 nH=float2(-fw.y,fw.x);float aR=W*hT;float2 rv=vh*cos(aR)+float2(-vh.y,vh.x)*sin(aR);float2 dhr=rv/sh;float wc=sqrt(981.0/Dc);float vt=sqrt(981.0*Dc);
+#define CLP(t) (float3(src+(fw*sin(Wq*min((t),hT))+nH*(1.0-cos(Wq*min((t),hT))))/Wq*V*FHVV+oH*min((t),hT)+dhr*Dh*log(1.0+sh*max((t)-hT,0.0)/Dh),Z+20.0+Dc*log(1.0+up*(t)/Dc)-Dc*(wc*(t)+log(0.5+0.5*exp(-2.0*wc*(t))))))
+#define CLV(t) (float3((t)<hT?(fw*cos(Wq*(t))+nH*sin(Wq*(t)))*V*FHVV+oH:dhr*sh/(1.0+sh*max((t)-hT,0.0)/Dh),up/(1.0+up*(t)/Dc)-vt*tanh(wc*(t))))
 float al;float3 pg;float3 seg;float wdt;
 if(qi<NDV-0.5&&qi>NUSEV-0.5)EXIT
 if(qi<NDV-0.5){
@@ -115,8 +115,8 @@ float gon=step(gh,GDENV)*step(length(gf+(float2(gh2,frac(gh*7.7))-0.5)*0.3),0.45
 float gfa=saturate(min(Ng.x,Ng.y)/3.0-0.34);float gm=lerp(GDENV*0.6,gon,gfa);
 return SANDCOL*KSV*lerp(DARKV,CAPV,Q.z)*lerp(1.0,0.55+0.75*gh2,GRAINV*gfa);
 '''
-KV=dict(FPXV=0.0011,FWDV=1.0,FVFV=0.9,FDHV=6.0,FDKV=1.0,FRQV=6.0,FDUV=0.4,FGV=0.0,TSPV=0.0,FTHV=1500.0,GPXV=2.0,GDENV=0.55,GBOOSTV=1.8,GRAINV=1.0,WFOOTV=5.0,DHKV=6.0,SIDEV=-1.0,GL0V=15000.0,GL1V=33000.0,FOUTV=2.0,FOOTV=2.0,NUSEV=14.0,SHKV=0.06,DARKV=0.6,CAPV=1.05,NQV=float(NQ),QPSV=float(QPS),QPCV=float(QPC),NDV=float(ND),LIFEV=5.0,FFV=0.45,FUPV=0.9,WETZV=-835.0,LNEARV=6.0,LFARV=10.0,HKV=0.8,WKV=1.0,FHKV=1.2,FWKV=1.3,OWKV=1.0,DKV=6.0,FBKV=1.2,SMFV=0.5,DGKV=1.0,TAUV=0.8,TSHV=2.5,SHV=0.03,NF0V=2500.0,NF1V=7000.0,PXAV=0.0011)
-VARS={"base":{},"lite":dict(NUSEV=8.0,DKV=6.0),"dense":dict(DKV=7.0,FOOTV=3.0),"short":dict(LIFEV=3.0,TSHV=1.5,FOUTV=1.2),"long":dict(LIFEV=8.0,TSHV=4.0,FOUTV=3.0),"fingers":dict(FFV=0.62,DKV=5.2),"tall":dict(FHKV=2.5,FUPV=0.95,FFV=0.6,FGV=1.0,FDUV=0.4,FRQV=7.0,TSPV=0.8,FTHV=2500.0,FVFV=0.6,FDHV=2.0,FDKV=1.8,FPXV=0.004,FWDV=3.0,OWKV=1.6,HKV=1.2,FOOTV=2.5,DKV=6.5),"fan":dict(FHKV=2.5,FWKV=1.0,OWKV=4.0,HKV=1.5,WKV=1.3)}
+KV=dict(FHTV=0.0,FHVV=0.88,FPXV=0.0011,FWDV=1.0,FVFV=0.9,FDHV=6.0,FDKV=1.0,FRQV=6.0,FDUV=0.4,FGV=0.0,TSPV=0.0,FTHV=1500.0,GPXV=2.0,GDENV=0.55,GBOOSTV=1.8,GRAINV=1.0,WFOOTV=5.0,DHKV=6.0,SIDEV=-1.0,GL0V=15000.0,GL1V=33000.0,FOUTV=2.0,FOOTV=2.0,NUSEV=14.0,SHKV=0.06,DARKV=0.6,CAPV=1.05,NQV=float(NQ),QPSV=float(QPS),QPCV=float(QPC),NDV=float(ND),LIFEV=5.0,FFV=0.45,FUPV=0.9,WETZV=-835.0,LNEARV=6.0,LFARV=10.0,HKV=0.8,WKV=1.0,FHKV=1.2,FWKV=1.3,OWKV=1.0,DKV=6.0,FBKV=1.2,SMFV=0.5,DGKV=1.0,TAUV=0.8,TSHV=2.5,SHV=0.03,NF0V=2500.0,NF1V=7000.0,PXAV=0.0011)
+VARS={"base":{},"lite":dict(NUSEV=8.0,DKV=6.0),"dense":dict(DKV=7.0,FOOTV=3.0),"short":dict(LIFEV=3.0,TSHV=1.5,FOUTV=1.2),"long":dict(LIFEV=8.0,TSHV=4.0,FOUTV=3.0),"fingers":dict(FFV=0.62,DKV=5.2),"tall":dict(FHKV=2.5,FUPV=1.4,FFV=0.6,FGV=1.0,FDUV=0.4,FRQV=7.0,TSPV=0.8,FTHV=2500.0,FHTV=0.35,FHVV=0.88,FVFV=0.5,FDHV=2.0,FDKV=1.8,FPXV=0.004,FWDV=3.0,OWKV=1.6,HKV=1.2,FOOTV=2.5,DKV=6.5),"fan":dict(FHKV=2.5,FWKV=1.0,OWKV=4.0,HKV=1.5,WKV=1.3)}
 SANDCOL='float3(0.62,0.40,0.22)'
 def fill(code,kv,sun,ks=1.0,k1=0.3):
     for k,v in sorted(kv.items(),key=lambda x:-len(x[0])):code=code.replace(k,f"{float(v):.6f}")

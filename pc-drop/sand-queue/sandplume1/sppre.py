@@ -99,7 +99,7 @@ def render(t,kv,name,CAP=1.05,SHK=0.5,DARK=0.5,CAM=None):
     if (z>0).all():dr.line([tuple(s_[0]),tuple(s_[1])],fill=(150,155,162),width=max(3,int(300/z[0]/tf*Wd*0.5)))
     dr.text((6,6),name+'  t%.2f dig %.0f  covers %.0f%%'%(r.t,r.WingDig,100*(a>0.3).mean()),fill=(255,255,0));return out
 if __name__=='__main__':
-    var=sys.argv[1];kv=dict(H.KV,**eval(var));ims=[render(t,kv,'sandplume1 '+var,**eval(sys.argv[3] if len(sys.argv)>3 else '{}')) for t in (1.14,1.54,2.2,3.0)]
+    var=sys.argv[1];kv=dict(H.KV,**eval(var));ims=[render(t,kv,'sandplume1 '+var,**eval(sys.argv[3] if len(sys.argv)>3 else '{}')) for t in eval(os.environ.get("TIMES","(1.14,1.54,2.2,3.0)"))]
     W=Image.new('RGB',(Wd*2,Hd*2))
     for j,im in enumerate(ims):W.paste(im,((j%2)*Wd,(j//2)*Hd))
     W.save(sys.argv[2],quality=86)
