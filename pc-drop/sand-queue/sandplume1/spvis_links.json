@@ -1,0 +1,33 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "spvis_graph.txt",
+ "insert_after": "<WPVIS_LAST>: the last node of the wpvis paste (its SetVisibility on WaterPlume)",
+ "break": [
+  [
+   "<WPVIS_LAST>",
+   "then",
+   "<AFTER>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<WPVIS_LAST>",
+   "then",
+   "K2Node_CallFunction_4801",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_4820",
+   "then",
+   "<AFTER>",
+   "execute"
+  ]
+ ],
+ "note": "If <WPVIS_LAST>.then is unconnected, skip the break and the second link. Needs the SandPlumeW component first (cv_sandplumew1.py STEP apply). 9.5 = longest variant life + 1.5 s.",
+ "mpc": [
+  "PlSWT",
+  "PlFill",
+  "SPOn"
+ ]
+}
