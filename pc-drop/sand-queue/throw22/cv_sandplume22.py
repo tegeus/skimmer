@@ -1,0 +1,213 @@
+import os, re, json, unreal
+STEP=globals().get("STEP","apply")
+R="/Game/CobraVanguard";EAL=unreal.EditorAssetLibrary;MEL=unreal.MaterialEditingLibrary;BEL=unreal.BlueprintEditorLibrary
+AT=unreal.AssetToolsHelpers.get_asset_tools();CT=unreal.CustomMaterialOutputType
+PD=os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()),"Scripts","claude")
+OUT=os.path.join(PD,"diag_sandplume22.txt");HERE=os.path.join(PD,"throw22");BK=os.path.join(HERE,"grains21_code_backup.json");L=[]
+def log(m):unreal.log("[CobraVanguard] SANDPLUME22 "+str(m));L.append(str(m))
+def wd():open(OUT,"w",encoding="utf-8").write("\n".join(L)+"\n")
+def ts(o,p,v):
+    try:o.set_editor_property(p,v);return True
+    except Exception as e:log(f"set {p} failed {e}");return False
+def node(m,c,x,y,**k):
+    e=MEL.create_material_expression(m,c,x,y)
+    for a,b in k.items():e.set_editor_property(a,b)
+    return e
+def cust(m,code,ins,x,y,d,t):
+    n=node(m,unreal.MaterialExpressionCustom,x,y,code=code,description=d,output_type=t);l=[]
+    for nm in ins:
+        c=unreal.CustomInput();c.set_editor_property("input_name",nm);l.append(c)
+    n.set_editor_property("inputs",l);return n
+def walk(m):
+    seen={};st=[]
+    for pn in dir(unreal.MaterialProperty):
+        if not pn.startswith("MP_"):continue
+        try:e=MEL.get_material_property_input_node(m,getattr(unreal.MaterialProperty,pn))
+        except Exception:e=None
+        if e:st.append(e)
+    while st:
+        e=st.pop();k=e.get_path_name()
+        if k in seen:continue
+        seen[k]=e
+        try:
+            for x in MEL.get_inputs_for_material_expression(m,e):
+                if x:st.append(x)
+        except Exception:pass
+    return list(seen.values())
+if unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world() is not None:unreal.log_error("[CobraVanguard] Stop Play first");raise SystemExit
+bp=EAL.load_asset(R+"/Blueprints/BP_CobraVanguard")
+SS=unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem);SDL=unreal.SubobjectDataBlueprintFunctionLibrary
+def comps():
+    out=[];root=None
+    for h in SS.k2_gather_subobject_data_for_blueprint(bp):
+        o=SDL.get_object(SDL.get_data(h))
+        if o is None:continue
+        if isinstance(o,unreal.SceneComponent) and root is None and not isinstance(o,unreal.SceneCaptureComponent2D):root=h
+        out.append((h,o))
+    return out,root
+def setvis(prefix,on):
+    cs,_=comps();n=0
+    for h,o in cs:
+        if o.get_name().startswith(prefix):o.modify();ts(o,"visible",on);ts(o,"hidden_in_game",not on);n+=1
+    log(f"{prefix} visible={on} ({n})")
+def save_bp():
+    BEL.compile_blueprint(bp);bp.modify();log(f"bp saved {EAL.save_loaded_asset(bp,False)}")
+mpc=EAL.load_asset(R+"/Materials/MPC_CV")
+names=set(str(p.get_editor_property("parameter_name")) for p in mpc.get_editor_property("scalar_parameters"))
+F=['X0', 'Y0', 'DX', 'DY', 'VX', 'VY', 'W', 'T0', 'T1', 'S', 'Z', 'K']
+NEED=["ShipVX","ShipVY","ThrT","PlCur","PlC_T0","PlC_T1","PlC_S","PlC_K"]+[f"Pl{s}_{f}" for s in range(16) for f in F]
+miss=[n for n in NEED if n not in names];log(f"mpc: {len(NEED)-len(miss)}/{len(NEED)} plume names present, missing {miss[:8]}")
+GM=R+"/Materials/M_CV_SandGrains";gm=EAL.load_asset(GM) if EAL.does_asset_exist(GM) else None
+def gnodes():
+    d={}
+    if gm is None:return d
+    for e in walk(gm):
+        if isinstance(e,unreal.MaterialExpressionCustom):d[str(e.get_editor_property("description"))]=e
+    return d
+log(f"throw21 material {'found' if gm else 'MISSING'}, custom nodes {sorted(gnodes())}")
+if STEP=="check" or miss:
+    if miss:log("stopping: plpool (2026-12-27_1200_plpool.md) must be installed first")
+    wd();raise SystemExit
+KBR=float(globals().get("KBR",1.0));KBU=float(globals().get("KBU",0.8));KBF=float(globals().get("KBF",1.0))
+KB="float kb=saturate(QS)*(1.0-step(0.5,QK))*saturate(1.0-(TT-QT1)/%.4f);"%KBF
+def patch(c):
+    if "float kb=" in c:return c,"already boosted"
+    a="float on=okq*step(c3,saturate(I*"
+    if c.count(a)!=1:return c,"rate line not found"
+    c=c.replace(a,KB+"float on=okq*step(c3,saturate((1.0+%.4f*kb)*I*"%KBR)
+    c2,n=re.subn(r"float upk=lerp\(([^;]*)\);",lambda m:"float upk=lerp(%s)*(1.0+%.4f*kb);"%(m.group(1),KBU),c)
+    return (c2,"ok") if n==1 else (c,"upk line not found")
+def boost(on):
+    nd=gnodes();tg={k:nd.get(k) for k in ("GrainFlight","GrainInfo")}
+    if not all(tg.values()):log(f"boost: throw21 nodes missing {tg}");return
+    if on and not os.path.exists(BK):
+        os.makedirs(HERE,exist_ok=True);json.dump({k:str(e.get_editor_property("code")) for k,e in tg.items()},open(BK,"w"));log("throw21 code backup written")
+    if not on:
+        if not os.path.exists(BK):log("unboost: no backup, nothing to restore");return
+        b=json.load(open(BK))
+    for k,e in tg.items():
+        src={}
+        nms=[str(c.get_editor_property("input_name")) for c in e.get_editor_property("inputs")]
+        for nm_,x in zip(nms,MEL.get_inputs_for_material_expression(gm,e)):src[nm_]=x
+        if on:
+            c,st=patch(str(e.get_editor_property("code")));log(f"boost {k}: {st}")
+            if st!="ok":continue
+            add=[("QS","PlC_S"),("QK","PlC_K"),("QT1","PlC_T1")]
+            for i,(pin,mn) in enumerate(add):
+                if pin not in src:
+                    cp=node(gm,unreal.MaterialExpressionCollectionParameter,-2600,800+i*110+(0 if k=="GrainFlight" else 400));cp.set_editor_property("collection",mpc);cp.set_editor_property("parameter_name",mn);src[pin]=cp;nms.append(pin)
+        else:
+            c=b.get(k);nms=[n_ for n_ in nms if n_ not in ("QS","QK","QT1")]
+            if c is None:continue
+        gm.modify();e.set_editor_property("code",c)
+        l=[]
+        for nm_ in nms:
+            ci=unreal.CustomInput();ci.set_editor_property("input_name",nm_);l.append(ci)
+        e.set_editor_property("inputs",l)
+        w=[MEL.connect_material_expressions(src[nm_],"",e,nm_) for nm_ in nms if src.get(nm_)]
+        log(f"{k}: {'boosted' if on else 'restored'}, inputs {len(nms)}, relinked {sum(w)}/{len(w)}")
+    MEL.recompile_material(gm);gm.modify();log(f"M_CV_SandGrains saved {EAL.save_loaded_asset(gm,False)}")
+    try:
+        st=MEL.get_statistics(gm);log(f"grains stats vs {st.num_vertex_shader_instructions} ps {st.num_pixel_shader_instructions}")
+    except Exception as ex:log(f"stats n/a {ex}")
+if STEP=="boost":boost(True);wd();raise SystemExit
+if STEP=="unboost":boost(False);wd();raise SystemExit
+if STEP in ("hide","show"):setvis("SandPlume",STEP=="show");save_bp();wd();raise SystemExit
+if STEP=="back":setvis("SandPlume",False);save_bp();boost(False);log("back to throw21");wd();raise SystemExit
+WPO='float AX0[16]={P0X0,P1X0,P2X0,P3X0,P4X0,P5X0,P6X0,P7X0,P8X0,P9X0,P10X0,P11X0,P12X0,P13X0,P14X0,P15X0};float AY0[16]={P0Y0,P1Y0,P2Y0,P3Y0,P4Y0,P5Y0,P6Y0,P7Y0,P8Y0,P9Y0,P10Y0,P11Y0,P12Y0,P13Y0,P14Y0,P15Y0};float ADX[16]={P0DX,P1DX,P2DX,P3DX,P4DX,P5DX,P6DX,P7DX,P8DX,P9DX,P10DX,P11DX,P12DX,P13DX,P14DX,P15DX};float ADY[16]={P0DY,P1DY,P2DY,P3DY,P4DY,P5DY,P6DY,P7DY,P8DY,P9DY,P10DY,P11DY,P12DY,P13DY,P14DY,P15DY};float AVX[16]={P0VX,P1VX,P2VX,P3VX,P4VX,P5VX,P6VX,P7VX,P8VX,P9VX,P10VX,P11VX,P12VX,P13VX,P14VX,P15VX};float AVY[16]={P0VY,P1VY,P2VY,P3VY,P4VY,P5VY,P6VY,P7VY,P8VY,P9VY,P10VY,P11VY,P12VY,P13VY,P14VY,P15VY};float AW[16]={P0W,P1W,P2W,P3W,P4W,P5W,P6W,P7W,P8W,P9W,P10W,P11W,P12W,P13W,P14W,P15W};float AT0[16]={P0T0,P1T0,P2T0,P3T0,P4T0,P5T0,P6T0,P7T0,P8T0,P9T0,P10T0,P11T0,P12T0,P13T0,P14T0,P15T0};float AT1[16]={P0T1,P1T1,P2T1,P3T1,P4T1,P5T1,P6T1,P7T1,P8T1,P9T1,P10T1,P11T1,P12T1,P13T1,P14T1,P15T1};float AS[16]={P0S,P1S,P2S,P3S,P4S,P5S,P6S,P7S,P8S,P9S,P10S,P11S,P12S,P13S,P14S,P15S};float AZ[16]={P0Z,P1Z,P2Z,P3Z,P4Z,P5Z,P6Z,P7Z,P8Z,P9Z,P10Z,P11Z,P12Z,P13Z,P14Z,P15Z};float AK[16]={P0K,P1K,P2K,P3K,P4K,P5K,P6K,P7K,P8K,P9K,P10K,P11K,P12K,P13K,P14K,P15K};\nfloat gi=floor(E.y*64000.0+0.01);int sl=min(int(gi/QPSV),15);float okq=step(gi,16.0*QPSV-0.5);\nfloat X0=AX0[sl];float Y0=AY0[sl];float2 DD=float2(ADX[sl],ADY[sl]);float2 V0=float2(AVX[sl],AVY[sl]);float W=AW[sl];float T0=AT0[sl];float T1=AT1[sl];float sc=saturate(AS[sl]);float Z=AZ[sl];float KK=AK[sl];\nfloat rr=fmod(PCUR-float(sl)+16.0,16.0);float pf=(T1<=0.0||KK>0.5)?0.0:(rr<0.5?1.0:saturate((15.0-rr)*0.5+0.5-(PCT1-PCT0)));\nfloat ci=floor(gi/GPV);\nfloat c1=frac(sin(ci*12.9898+78.233)*43758.5453);float c2=frac(sin(ci*12.9898+156.466)*43758.5453);float c3=frac(sin(ci*12.9898+234.699)*43758.5453);\nfloat c4=frac(sin(ci*12.9898+312.932)*43758.5453);float c5=frac(sin(ci*12.9898+391.165)*43758.5453);float c6=frac(sin(ci*12.9898+469.398)*43758.5453);\nfloat c7=frac(sin(ci*12.9898+547.631)*43758.5453);float c8=frac(sin(ci*12.9898+625.864)*43758.5453);float c9=frac(sin(ci*12.9898+704.097)*43758.5453);\nfloat tau_=c1*DMXV;float tl=T0+tau_;float ac=TT-tl;\nfloat on=okq*step(0.001,pf)*step(0.02,sc)*step(0.0,ac)*step(ac,LIFEV)*step(tl,T1)*step(c3,0.25+0.75*sc);\nfloat V=max(length(V0),1.0);float aa=W*tau_;float sa=sin(aa);float ca=cos(aa);\nfloat2 pa=abs(W)<1e-4?V0*tau_:(V0*sa+float2(-V0.y,V0.x)*(1.0-ca))/W;\nfloat2 cpt=float2(X0,Y0)+pa+float2(DD.x*ca-DD.y*sa,DD.x*sa+DD.y*ca)-DD;\nfloat2 f0=V0/V;float2 f=float2(f0.x*ca-f0.y*sa,f0.x*sa+f0.y*ca);float2 ow=float2(-f.y,f.x)*(W>=0.0?1.0:-1.0);\nfloat3 L0=float3(cpt-ow*CLNV*c2+f*(c9-0.5)*300.0,Z+20.0);\nfloat upk=UPKV*(0.55+0.45*sc);\nfloat3 v0=float3(f*V*(FW0V+FW1V*c4)+ow*V*(OW0V+OW1V*c5)*(0.5+c2),upk*V*(0.45+0.65*pow(c6,0.6)));\nfloat Dc=exp(lerp(log(DCLV),log(DCHV),c7));float m0=0.4+0.6*c8;\nfloat u1=D.x;float u2=D.y;float u3=E.x;\nfloat h1=frac(sin(gi*0.7311+u1*91.7)*24634.63);float h2=frac(sin(gi*1.3713+u2*37.3)*43758.55);float h3=frac(sin(gi*2.1171+u3*53.9)*31415.93);\nfloat h4=frac(sin(gi*0.5139+u1*17.1+u2*7.3)*15731.7);float h5=frac(sin(gi*0.9187+u3*29.3)*27183.1);float h6=frac(sin(gi*1.7351+u2*61.7)*35711.3);\nfloat kc=step(u3,KCV);\nfloat ts=kc>0.5?0.0:-TAUV*log(1.0-u1*(1.0-exp(-LIFEV/TAUV)));float tg=ac-ts;\nfloat s0=max(length(v0),1.0);float3 dn=v0/s0;\nfloat wc=sqrt(981.0/Dc);float xc=wc*ts;float lcc=xc+log(0.5+0.5*exp(-2.0*xc));\nfloat3 pc=L0+dn*Dc*log(1.0+s0*ts/Dc)-float3(0,0,Dc*lcc);\nfloat3 vc=dn*s0/(1.0+s0*ts/Dc)-float3(0,0,sqrt(981.0*Dc)*tanh(xc));\nfloat xn=wc*ac;float lcn=xn+log(0.5+0.5*exp(-2.0*xn));float3 pcn=L0+dn*Dc*log(1.0+s0*ac/Dc)-float3(0,0,Dc*lcn);\nfloat mm=m0*exp(-ts/2.0);float jr=(60.0+140.0*pow(mm,0.3333))*(kc>0.5?(1.0+0.6*min(ac,3.0)):1.0);\nfloat3 jt=(float3(h1,h2,h3)*2.0-1.0)*jr;\nfloat Dg=kc>0.5?Dc*(0.85+0.15*h4):Dc*exp(lerp(log(GDLV),0.0,h4));\nfloat3 g0=vc*(0.85+0.15*u2)+(float3(h4,h5,h6)*2.0-1.0)*300.0;\nfloat sg=max(length(g0),1.0);float3 dg=g0/sg;float wg=sqrt(981.0/Dg);float tgc=max(tg,0.0);float xg=wg*tgc;float lcg=xg+log(0.5+0.5*exp(-2.0*xg));\nfloat3 pg=pc+jt+dg*Dg*log(1.0+sg*tgc/Dg)-float3(0,0,Dg*lcg);\nfloat3 vg=dg*sg/(1.0+sg*tgc/Dg)-float3(0,0,sqrt(981.0*Dg)*tanh(xg));\nfloat tld=(Z-pg.z)/max(-vg.z,100.0);float lnd=step(pg.z,Z);float pat=lnd*saturate(1.0-tld/PATV);\nif(lnd>0.5){pg.z=Z+10.0;vg=float3(vg.xy*0.3,0.0)+float3(ow*200.0,0.0);}\nfloat vis=on*step(0.0,tg)*(lnd>0.5?step(tld,PATV):1.0);\nfloat fin=saturate(tg/0.06)*saturate((LIFEV-ac)/1.5);\nfloat3 SN=SUNV;\nfloat zf=saturate((pg.z-Z)/6000.0);\nfloat3 fw=float3(f,0);float3 ow3=float3(ow,0);\nfloat ps=dot(SN,fw)*(c4-0.5)*2.0+dot(SN,ow3)*(c5-0.5)*2.0+SN.z*(c6-0.5)*2.0;\nfloat3 off=pg-pcn;float sdv=dot(off,SN)/(150.0+0.8*length(off))*(1.0-0.7*saturate((length(pg-CP)-FS0V)/FS1V));\nfloat hp=frac(ci*0.6180339);\nfloat Ts=clamp((TS0V+ZFKV*zf+0.22*ps+0.2*tanh(sdv*1.5)-0.10*kc)*(0.82+0.3*hp),0.15,1.1);\nfloat Fc=(0.38+0.80*Ts)*1.12/0.913;\nfloat3 rv=vg-CRKV*float3(VX,VY,0);float3 seg=-rv*SHV;\nfloat dcm=max(length(pg-CP),1.0);float3 dv=(pg-CP)/dcm;\nfloat fs=saturate((dcm-FS0V)/FS1V);float Rw=max(kc>0.5?RCV:RGV,dcm*PXAV*(kc>0.5?KCWV:1.0))*(lnd>0.5?1.8:1.0)*(1.0+FSKV*fs);\nfloat3 sp=seg-dv*dot(seg,dv);float Lp=min(length(sp),Rw*lerp(40.0,LCPV,fs));float3 ax=Lp>0.01?sp/Lp:normalize(cross(dv,float3(0,0,1))+float3(0.0001,0,0));float3 ay=normalize(cross(ax,dv));\nfloat al=(kc>0.5?0.9:ALV)*min(1.0,Rw/max(Lp,Rw)*1.6+0.3)*fin*(lnd>0.5?0.8*pat:1.0)*saturate((dcm-NF0V)/NF1V)*pf/(1.0+0.6*FSKV*fs);\nfloat3 spp=P-CP;float ss=max(dot(spp,spp),1.0);float tr=dot(pg-CP,spp)/ss;float tl2=saturate(tr);float pd=length(pg-CP-spp*tl2);\nal*=lerp(1.0,smoothstep(150.0+250.0*tl2,350.0+450.0*tl2,pd),smoothstep(0.05,0.25,tl2)*(1.0-step(1.0+900.0*rsqrt(ss),tr)));\nfloat nS=max(floor(lerp(kc>0.5?6.0:4.0,1.0,fs)+0.5),1.0);\n\nif(vis*al<0.002)return float3(P.x,P.y,P.z-100000.0)-W0;\nfloat2 q=U;float3 X=pg+ax*(-1.5*Rw+q.x*(Lp+(3.0+SBL)*Rw))+ay*(q.y-0.5)*(3.0+2.0*SBW)*Rw;\nreturn X-W0;\n'
+INFO='float AX0[16]={P0X0,P1X0,P2X0,P3X0,P4X0,P5X0,P6X0,P7X0,P8X0,P9X0,P10X0,P11X0,P12X0,P13X0,P14X0,P15X0};float AY0[16]={P0Y0,P1Y0,P2Y0,P3Y0,P4Y0,P5Y0,P6Y0,P7Y0,P8Y0,P9Y0,P10Y0,P11Y0,P12Y0,P13Y0,P14Y0,P15Y0};float ADX[16]={P0DX,P1DX,P2DX,P3DX,P4DX,P5DX,P6DX,P7DX,P8DX,P9DX,P10DX,P11DX,P12DX,P13DX,P14DX,P15DX};float ADY[16]={P0DY,P1DY,P2DY,P3DY,P4DY,P5DY,P6DY,P7DY,P8DY,P9DY,P10DY,P11DY,P12DY,P13DY,P14DY,P15DY};float AVX[16]={P0VX,P1VX,P2VX,P3VX,P4VX,P5VX,P6VX,P7VX,P8VX,P9VX,P10VX,P11VX,P12VX,P13VX,P14VX,P15VX};float AVY[16]={P0VY,P1VY,P2VY,P3VY,P4VY,P5VY,P6VY,P7VY,P8VY,P9VY,P10VY,P11VY,P12VY,P13VY,P14VY,P15VY};float AW[16]={P0W,P1W,P2W,P3W,P4W,P5W,P6W,P7W,P8W,P9W,P10W,P11W,P12W,P13W,P14W,P15W};float AT0[16]={P0T0,P1T0,P2T0,P3T0,P4T0,P5T0,P6T0,P7T0,P8T0,P9T0,P10T0,P11T0,P12T0,P13T0,P14T0,P15T0};float AT1[16]={P0T1,P1T1,P2T1,P3T1,P4T1,P5T1,P6T1,P7T1,P8T1,P9T1,P10T1,P11T1,P12T1,P13T1,P14T1,P15T1};float AS[16]={P0S,P1S,P2S,P3S,P4S,P5S,P6S,P7S,P8S,P9S,P10S,P11S,P12S,P13S,P14S,P15S};float AZ[16]={P0Z,P1Z,P2Z,P3Z,P4Z,P5Z,P6Z,P7Z,P8Z,P9Z,P10Z,P11Z,P12Z,P13Z,P14Z,P15Z};float AK[16]={P0K,P1K,P2K,P3K,P4K,P5K,P6K,P7K,P8K,P9K,P10K,P11K,P12K,P13K,P14K,P15K};\nfloat gi=floor(E.y*64000.0+0.01);int sl=min(int(gi/QPSV),15);float okq=step(gi,16.0*QPSV-0.5);\nfloat X0=AX0[sl];float Y0=AY0[sl];float2 DD=float2(ADX[sl],ADY[sl]);float2 V0=float2(AVX[sl],AVY[sl]);float W=AW[sl];float T0=AT0[sl];float T1=AT1[sl];float sc=saturate(AS[sl]);float Z=AZ[sl];float KK=AK[sl];\nfloat rr=fmod(PCUR-float(sl)+16.0,16.0);float pf=(T1<=0.0||KK>0.5)?0.0:(rr<0.5?1.0:saturate((15.0-rr)*0.5+0.5-(PCT1-PCT0)));\nfloat ci=floor(gi/GPV);\nfloat c1=frac(sin(ci*12.9898+78.233)*43758.5453);float c2=frac(sin(ci*12.9898+156.466)*43758.5453);float c3=frac(sin(ci*12.9898+234.699)*43758.5453);\nfloat c4=frac(sin(ci*12.9898+312.932)*43758.5453);float c5=frac(sin(ci*12.9898+391.165)*43758.5453);float c6=frac(sin(ci*12.9898+469.398)*43758.5453);\nfloat c7=frac(sin(ci*12.9898+547.631)*43758.5453);float c8=frac(sin(ci*12.9898+625.864)*43758.5453);float c9=frac(sin(ci*12.9898+704.097)*43758.5453);\nfloat tau_=c1*DMXV;float tl=T0+tau_;float ac=TT-tl;\nfloat on=okq*step(0.001,pf)*step(0.02,sc)*step(0.0,ac)*step(ac,LIFEV)*step(tl,T1)*step(c3,0.25+0.75*sc);\nfloat V=max(length(V0),1.0);float aa=W*tau_;float sa=sin(aa);float ca=cos(aa);\nfloat2 pa=abs(W)<1e-4?V0*tau_:(V0*sa+float2(-V0.y,V0.x)*(1.0-ca))/W;\nfloat2 cpt=float2(X0,Y0)+pa+float2(DD.x*ca-DD.y*sa,DD.x*sa+DD.y*ca)-DD;\nfloat2 f0=V0/V;float2 f=float2(f0.x*ca-f0.y*sa,f0.x*sa+f0.y*ca);float2 ow=float2(-f.y,f.x)*(W>=0.0?1.0:-1.0);\nfloat3 L0=float3(cpt-ow*CLNV*c2+f*(c9-0.5)*300.0,Z+20.0);\nfloat upk=UPKV*(0.55+0.45*sc);\nfloat3 v0=float3(f*V*(FW0V+FW1V*c4)+ow*V*(OW0V+OW1V*c5)*(0.5+c2),upk*V*(0.45+0.65*pow(c6,0.6)));\nfloat Dc=exp(lerp(log(DCLV),log(DCHV),c7));float m0=0.4+0.6*c8;\nfloat u1=D.x;float u2=D.y;float u3=E.x;\nfloat h1=frac(sin(gi*0.7311+u1*91.7)*24634.63);float h2=frac(sin(gi*1.3713+u2*37.3)*43758.55);float h3=frac(sin(gi*2.1171+u3*53.9)*31415.93);\nfloat h4=frac(sin(gi*0.5139+u1*17.1+u2*7.3)*15731.7);float h5=frac(sin(gi*0.9187+u3*29.3)*27183.1);float h6=frac(sin(gi*1.7351+u2*61.7)*35711.3);\nfloat kc=step(u3,KCV);\nfloat ts=kc>0.5?0.0:-TAUV*log(1.0-u1*(1.0-exp(-LIFEV/TAUV)));float tg=ac-ts;\nfloat s0=max(length(v0),1.0);float3 dn=v0/s0;\nfloat wc=sqrt(981.0/Dc);float xc=wc*ts;float lcc=xc+log(0.5+0.5*exp(-2.0*xc));\nfloat3 pc=L0+dn*Dc*log(1.0+s0*ts/Dc)-float3(0,0,Dc*lcc);\nfloat3 vc=dn*s0/(1.0+s0*ts/Dc)-float3(0,0,sqrt(981.0*Dc)*tanh(xc));\nfloat xn=wc*ac;float lcn=xn+log(0.5+0.5*exp(-2.0*xn));float3 pcn=L0+dn*Dc*log(1.0+s0*ac/Dc)-float3(0,0,Dc*lcn);\nfloat mm=m0*exp(-ts/2.0);float jr=(60.0+140.0*pow(mm,0.3333))*(kc>0.5?(1.0+0.6*min(ac,3.0)):1.0);\nfloat3 jt=(float3(h1,h2,h3)*2.0-1.0)*jr;\nfloat Dg=kc>0.5?Dc*(0.85+0.15*h4):Dc*exp(lerp(log(GDLV),0.0,h4));\nfloat3 g0=vc*(0.85+0.15*u2)+(float3(h4,h5,h6)*2.0-1.0)*300.0;\nfloat sg=max(length(g0),1.0);float3 dg=g0/sg;float wg=sqrt(981.0/Dg);float tgc=max(tg,0.0);float xg=wg*tgc;float lcg=xg+log(0.5+0.5*exp(-2.0*xg));\nfloat3 pg=pc+jt+dg*Dg*log(1.0+sg*tgc/Dg)-float3(0,0,Dg*lcg);\nfloat3 vg=dg*sg/(1.0+sg*tgc/Dg)-float3(0,0,sqrt(981.0*Dg)*tanh(xg));\nfloat tld=(Z-pg.z)/max(-vg.z,100.0);float lnd=step(pg.z,Z);float pat=lnd*saturate(1.0-tld/PATV);\nif(lnd>0.5){pg.z=Z+10.0;vg=float3(vg.xy*0.3,0.0)+float3(ow*200.0,0.0);}\nfloat vis=on*step(0.0,tg)*(lnd>0.5?step(tld,PATV):1.0);\nfloat fin=saturate(tg/0.06)*saturate((LIFEV-ac)/1.5);\nfloat3 SN=SUNV;\nfloat zf=saturate((pg.z-Z)/6000.0);\nfloat3 fw=float3(f,0);float3 ow3=float3(ow,0);\nfloat ps=dot(SN,fw)*(c4-0.5)*2.0+dot(SN,ow3)*(c5-0.5)*2.0+SN.z*(c6-0.5)*2.0;\nfloat3 off=pg-pcn;float sdv=dot(off,SN)/(150.0+0.8*length(off))*(1.0-0.7*saturate((length(pg-CP)-FS0V)/FS1V));\nfloat hp=frac(ci*0.6180339);\nfloat Ts=clamp((TS0V+ZFKV*zf+0.22*ps+0.2*tanh(sdv*1.5)-0.10*kc)*(0.82+0.3*hp),0.15,1.1);\nfloat Fc=(0.38+0.80*Ts)*1.12/0.913;\nfloat3 rv=vg-CRKV*float3(VX,VY,0);float3 seg=-rv*SHV;\nfloat dcm=max(length(pg-CP),1.0);float3 dv=(pg-CP)/dcm;\nfloat fs=saturate((dcm-FS0V)/FS1V);float Rw=max(kc>0.5?RCV:RGV,dcm*PXAV*(kc>0.5?KCWV:1.0))*(lnd>0.5?1.8:1.0)*(1.0+FSKV*fs);\nfloat3 sp=seg-dv*dot(seg,dv);float Lp=min(length(sp),Rw*lerp(40.0,LCPV,fs));float3 ax=Lp>0.01?sp/Lp:normalize(cross(dv,float3(0,0,1))+float3(0.0001,0,0));float3 ay=normalize(cross(ax,dv));\nfloat al=(kc>0.5?0.9:ALV)*min(1.0,Rw/max(Lp,Rw)*1.6+0.3)*fin*(lnd>0.5?0.8*pat:1.0)*saturate((dcm-NF0V)/NF1V)*pf/(1.0+0.6*FSKV*fs);\nfloat3 spp=P-CP;float ss=max(dot(spp,spp),1.0);float tr=dot(pg-CP,spp)/ss;float tl2=saturate(tr);float pd=length(pg-CP-spp*tl2);\nal*=lerp(1.0,smoothstep(150.0+250.0*tl2,350.0+450.0*tl2,pd),smoothstep(0.05,0.25,tl2)*(1.0-step(1.0+900.0*rsqrt(ss),tr)));\nfloat nS=max(floor(lerp(kc>0.5?6.0:4.0,1.0,fs)+0.5),1.0);\nreturn float4(vis*min(al,1.0),Lp/Rw,Fc,nS+0.9*h5);\n'
+OPA='\nfloat KL=Q.y+3.0+SBL;float t=U.x*KL-1.5;float y=(U.y-0.5)*(3.0+2.0*SBW);float tr=1.0;\nfloat nS=floor(Q.w);float sdw=frac(Q.w);\nfor(int i=0;i<SBN;i++){float fi=float(i);float o=(frac(sin(sdw*91.7+fi*17.13)*43758.55)*2.0-1.0)*SBW;float sh=frac(sin(sdw*37.3+fi*29.71)*24634.6)*SBL;\nfloat tt=t-sh;float dx=max(max(-tt,tt-Q.y),0.0);float dy=y-o;tr*=1.0-(fi<nS?Q.x:0.0)*exp(-2.2*(dx*dx+dy*dy));}\nreturn 1.0-tr;\n'
+KV={'QPSV': 4000.0, 'GPV': 48.0, 'LIFEV': 10.0, 'DMXV': 0.5, 'VSV': 30000.0, 'CLNV': 500.0, 'UPKV': 0.5, 'DCLV': 6000.0, 'DCHV': 30000.0, 'GDLV': 0.15, 'KCV': 0.2, 'TAUV': 1.2, 'PATV': 0.4, 'TS0V': 0.6, 'ZFKV': 0.15, 'CRKV': 0.0, 'SHV': 0.25, 'PXAV': 0.0013, 'ALV': 0.55, 'RCV': 35.0, 'RGV': 14.0, 'FS0V': 15000.0, 'FS1V': 30000.0, 'FSKV': 1.5, 'FW0V': 0.05, 'FW1V': 0.18, 'OW0V': 0.06, 'OW1V': 0.15, 'KCWV': 2.5, 'LCPV': 5.0, 'NF0V': 4000.0, 'NF1V': 6000.0}
+PK={'SBN': 8, 'SBW': 1.5, 'SBL': 6.0}
+for k in list(KV):
+    g=k[:-1] if k.endswith("V") else k
+    KV[k]=float(globals().get(g,KV[k]))
+for k in list(PK):PK[k]=globals().get(k,PK[k])
+LG=float(globals().get("LG",1.0));PREX=globals().get("PREX",True)
+import math
+LI,LS=10.0,unreal.Vector(0.0,-0.88,0.47)
+try:
+    dls=[x for x in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors() if isinstance(x,unreal.DirectionalLight)]
+    if dls:
+        dl=max(dls,key=lambda x:x.light_component.intensity);LI=float(dl.light_component.intensity);fv=dl.get_actor_forward_vector();LS=unreal.Vector(-fv.x,-fv.y,-fv.z)
+        log(f"sun {dl.get_name()} {LI} dir {LS}")
+    else:log("sun not found, default")
+except Exception as ex:log(f"sun read {ex}")
+def fill(c):
+    for k,v in PK.items():c=c.replace(k,str(int(v)) if k=="SBN" else f"{float(v):.4f}")
+    for k in sorted(KV,key=len,reverse=True):c=c.replace(k,f"{float(KV[k]):.6f}")
+    return c.replace("SUNV",f"float3({LS.x:.4f},{LS.y:.4f},{LS.z:.4f})")
+log(f"look {KV} {PK} LG {LG}")
+MP_=R+"/Materials/M_CV_SandPlume"
+dm=EAL.load_asset(MP_) if EAL.does_asset_exist(MP_) else AT.create_asset("M_CV_SandPlume",R+"/Materials",unreal.Material,unreal.MaterialFactoryNew())
+MEL.delete_all_material_expressions(dm)
+ts(dm,"blend_mode",unreal.BlendMode.BLEND_TRANSLUCENT);ts(dm,"shading_model",unreal.MaterialShadingModel.MSM_UNLIT)
+ts(dm,"two_sided",True);ts(dm,"used_with_static_lighting",False)
+w0=node(dm,unreal.MaterialExpressionWorldPosition,-1800,0);ts(w0,"world_position_shader_offset",unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+SRC={"U":node(dm,unreal.MaterialExpressionTextureCoordinate,-1800,100,coordinate_index=0),
+"D":node(dm,unreal.MaterialExpressionTextureCoordinate,-1800,200,coordinate_index=1),
+"E":node(dm,unreal.MaterialExpressionTextureCoordinate,-1800,250,coordinate_index=2),
+"W0":w0,"P":node(dm,unreal.MaterialExpressionObjectPositionWS,-1800,400),
+"CP":node(dm,unreal.MaterialExpressionCameraPositionWS,-1800,650)}
+MP=[("VX","ShipVX"),("VY","ShipVY"),("TT","ThrT"),("PCUR","PlCur"),("PCT0","PlC_T0"),("PCT1","PlC_T1")]+[(f"P{s}{f}",f"Pl{s}_{f}") for s in range(16) for f in F]
+for i,(k,nm) in enumerate(MP):
+    c=node(dm,unreal.MaterialExpressionCollectionParameter,-2400-300*(i//40),800+(i%40)*60);c.set_editor_property("collection",mpc);c.set_editor_property("parameter_name",nm);SRC[k]=c
+INS=["U","D","E","P","CP","W0","VX","VY","TT","PCUR","PCT0","PCT1"]+[f"P{s}{f}" for s in range(16) for f in F]
+c_w=cust(dm,fill(WPO),INS,-900,600,"PlumeFlight",CT.CMOT_FLOAT3)
+c_i=cust(dm,fill(INFO),INS,-900,300,"PlumeInfo",CT.CMOT_FLOAT4)
+for n_ in (c_w,c_i):
+    w=[MEL.connect_material_expressions(SRC[k],"",n_,k) for k in INS]
+    log(f"{n_.get_editor_property('description')}: {sum(w)}/{len(w)} inputs linked")
+vi=node(dm,unreal.MaterialExpressionVertexInterpolator,-600,300)
+ok_=MEL.connect_material_expressions(c_i,'',vi,'VS')
+if not ok_:ok_=MEL.connect_material_expressions(c_i,'',vi,'')
+log(f"interp in {ok_}")
+c_o=cust(dm,fill(OPA),["U","Q"],-400,300,"PlumeAlpha",CT.CMOT_FLOAT1)
+log(f"opa wires {MEL.connect_material_expressions(SRC['U'],'',c_o,'U')} {MEL.connect_material_expressions(vi,'',c_o,'Q')}")
+el=max(LS.z,0.05);KS=LI*(0.25+el)/math.pi
+EM=("float3 sc=SC"+("/max(View.PreExposure,1e-6)" if PREX else "")+";\nfloat sky=saturate(((SC.b-SC.r)/max(dot(SC,float3(0.3,0.59,0.11)),1e-6)-0.05)*3.0);\nfloat3 g=sc*Q.z*LGV;\nfloat3 sk=float3(0.70,0.57,0.42)*0.62*KSV*Q.z;\nreturn lerp(g,sk,sky);\n").replace("LGV",f"{LG:.4f}").replace("KSV",f"{KS:.4f}")
+scn=node(dm,unreal.MaterialExpressionSceneColor,-700,-200)
+c_e=cust(dm,EM,["SC","Q"],-400,-150,"PlumeSceneLit",CT.CMOT_FLOAT3)
+log(f"emis wires {MEL.connect_material_expressions(scn,'',c_e,'SC')} {MEL.connect_material_expressions(vi,'',c_e,'Q')}")
+df=node(dm,unreal.MaterialExpressionDepthFade,-150,300,fade_distance_default=150.0);MEL.connect_material_expressions(c_o,"",df,"Opacity")
+log(f"wire {MEL.connect_material_property(c_e,'',unreal.MaterialProperty.MP_EMISSIVE_COLOR)} {MEL.connect_material_property(df,'',unreal.MaterialProperty.MP_OPACITY)} {MEL.connect_material_property(c_w,'',unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)}")
+MEL.recompile_material(dm);dm.modify();log(f"material saved {EAL.save_loaded_asset(dm,False)}")
+try:
+    st=MEL.get_statistics(dm);log(f"stats vs {st.num_vertex_shader_instructions} ps {st.num_pixel_shader_instructions}")
+except Exception as ex:log(f"stats n/a {ex}")
+if STEP=="mat":log("material only");wd();raise SystemExit
+GLB=os.path.join(HERE,"SM_CV_SandPlume.glb")
+t=unreal.AssetImportTask();t.set_editor_property("filename",GLB);t.set_editor_property("destination_path",R+"/Models/SandPlume")
+t.set_editor_property("automated",True);t.set_editor_property("replace_existing",True);t.set_editor_property("save",True)
+AT.import_asset_tasks([t]);log(f"imported {list(t.get_editor_property('imported_object_paths'))}")
+SM=None
+for p in EAL.list_assets(R+"/Models/SandPlume",True,False):
+    a=EAL.load_asset(p)
+    if isinstance(a,unreal.StaticMesh):SM=a
+log(f"mesh {SM.get_path_name() if SM else None}")
+if SM is None:wd();raise SystemExit
+smes=unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+try:
+    bs=smes.get_lod_build_settings(SM,0);bs.set_editor_property("use_full_precision_u_vs",True);bs.set_editor_property("recompute_normals",False);bs.set_editor_property("recompute_tangents",False);smes.set_lod_build_settings(SM,0,bs);log("full precision uvs on")
+except Exception as ex:log(f"build settings failed {ex}")
+try:
+    ns=SM.get_editor_property("nanite_settings");ns.set_editor_property("enabled",False);SM.set_editor_property("nanite_settings",ns)
+except Exception as ex:log(f"nanite off failed {ex}")
+SM.set_material(0,dm)
+ts(SM,"positive_bounds_extension",unreal.Vector(150000,150000,40000));ts(SM,"negative_bounds_extension",unreal.Vector(150000,150000,10000))
+SM.modify();log(f"mesh saved {EAL.save_loaded_asset(SM,False)} uv channels {smes.get_num_uv_channels(SM,0)} verts {SM.get_num_vertices(0)}")
+cs,root=comps();dc=None
+for h,o in cs:
+    if o.get_name().startswith("SandPlume"):dc=o
+if dc is None:
+    h,f=SS.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=root,new_class=unreal.StaticMeshComponent,blueprint_context=bp))
+    SS.rename_subobject(h,unreal.Text("SandPlume"));dc=SDL.get_object(SDL.get_data(h));log("component added")
+dc.modify()
+ts(dc,"static_mesh",SM);ts(dc,"cast_shadow",False);ts(dc,"bounds_scale",1.0)
+ts(dc,"relative_location",unreal.Vector(0,0,0));ts(dc,"relative_rotation",unreal.Rotator(0,0,0));ts(dc,"relative_scale3d",unreal.Vector(1,1,1))
+try:dc.set_collision_profile_name("NoCollision")
+except Exception:ts(dc,"collision_enabled",unreal.CollisionEnabled.NO_COLLISION)
+ts(dc,"generate_overlap_events",False);ts(dc,"affect_distance_field_lighting",False);ts(dc,"visible",True);ts(dc,"hidden_in_game",False)
+save_bp()
+if STEP=="apply":boost(True)
+log("SANDPLUME22 DONE");wd()
