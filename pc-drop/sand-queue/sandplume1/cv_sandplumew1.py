@@ -16,6 +16,10 @@ def node(m,c,x,y,**k):
     for a,b in k.items():e.set_editor_property(a,b)
     return e
 def cust(m,code,ins,x,y,d,t):
+    import re as _re
+    _left=sorted(set(_re.findall(r"\b[A-Z][A-Z0-9]*V\b",code))-set(_re.findall(r"#define\s+(\w+)",code))|set(t_ for t_ in ("SANDCOL","SUNV","KSV","K1V","GSMACRO") if t_ in code))
+    if _left:
+        log(f"STOP: node {d} still has unfilled names {_left}");raise RuntimeError(f"unfilled names in {d}: {_left}")
     n=node(m,unreal.MaterialExpressionCustom,x,y,code=code,description=d,output_type=t);l=[]
     for nm in ins:
         c=unreal.CustomInput();c.set_editor_property("input_name",nm);l.append(c)
@@ -123,7 +127,7 @@ if shared and not ok_:
     for ci in c_i.get_editor_property('inputs'):
         k=str(ci.get_editor_property('input_name'));MEL.connect_material_expressions(SRC[k],'',c_i,k)
     ok_=MEL.connect_material_expressions(c_i,'',vi,'VS') or MEL.connect_material_expressions(c_i,'',vi,'');log(f'fell back to a separate INFO node: {ok_}')
-c_o=cust(dm,H.OPA,["U","Q"],-500,300,"PlumeAlpha",CT.CMOT_FLOAT1)
+c_o=cust(dm,H.fill(H.OPA,KV,SUN),["U","Q"],-500,300,"PlumeAlpha",CT.CMOT_FLOAT1)
 MEL.connect_material_expressions(SRC['U'],'',c_o,'U');MEL.connect_material_expressions(vi,'',c_o,'Q')
 cv=node(dm,unreal.MaterialExpressionCameraVectorWS,-800,-200)
 c_e=cust(dm,H.fill(H.EMI,KV,SUN,KS,K1),["CV","Q","U"],-500,-150,"PlumeLit",CT.CMOT_FLOAT3)
