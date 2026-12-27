@@ -31,12 +31,12 @@ float V=length(float2(VX,VY));float spf=clamp(pow(V/30000.0,0.75),0.6,1.4);float
 float2 pa=abs(W)<1e-4?float2(VX,VY)*tau:(float2(VX,VY)*sa+float2(-VY,VX)*(1.0-ca))/W;
 float2 src=float2(X0,Y0)+pa+float2(DX*ca-DY*sa,DX*sa+DY*ca)-float2(DX,DY)+inn*(c2-0.5)*300.0+fw*(c3-0.5)*300.0;
 if(GS(src)<WETZV)EXIT
-float fast=step(c4,FFV);
+float fgi=floor((tl-T0)*FRQV+frac(sd*0.0137));float fm=step(frac(sin(fgi*91.31+T0*7.7)*43758.55),FDUV);float fast=step(c4,min(FFV*lerp(1.0,fm/max(FDUV,0.05),FGV),0.97));float cf=frac(sin(fgi*37.7+T0*3.1)*24634.63);c8=lerp(c8,cf*0.6+c8*0.4,FGV);c5=lerp(c5,0.35+0.65*cf*(0.6+0.4*c5),FGV*fast);
 float wb=clamp(0.65+0.35*sin(tl*13.19)+0.25*sin(tl*35.91+1.3)+0.15*sin(tl*86.1+2.1),0.25,1.4);
-float up=(fast>0.5?(9000.0+5000.0*c5)*FUPV*(0.5+0.5*S)*sqrt(FHKV):(2600.0+4600.0*sqrt(c5))*(0.45+0.55*S)*wb*sqrt(HKV))*spf*(0.4+0.6*gl);
+float up=(fast>0.5?(9000.0+5000.0*c5)*FUPV*(0.5+0.5*S)*sqrt(FHKV)*pow(saturate(V/35000.0),TSPV):(2600.0+4600.0*sqrt(c5))*(0.45+0.55*S)*wb*sqrt(HKV))*spf*(0.4+0.6*gl);
 float Dc=fast>0.5?(1000.0+1000.0*c6)*FHKV:(20000.0+40000.0*c6)*HKV;
-float2 vh=fw*V*(fast>0.5?0.90+0.07*c7:0.55+0.30*c7)+inn*(fast>0.5?(1200.0+3800.0*c8)*FWKV*OWKV:(500.0+1500.0*c8)*wb*WKV)*S*spf;
-float Dh=(fast>0.5?(15000.0+10000.0*c9)*FWKV:(2500.0+2500.0*c9)*WKV)*DHKV;
+float2 vh=fw*V*(fast>0.5?(FVFV+0.07*c7):0.55+0.30*c7)+inn*(fast>0.5?(1200.0+3800.0*c8)*FWKV*OWKV:(500.0+1500.0*c8)*wb*WKV)*S*spf;
+float Dh=(fast>0.5?(15000.0+10000.0*c9)*FWKV*FDHV:(2500.0+2500.0*c9)*WKV*DHKV);
 float sh=max(length(vh),1.0);float2 dh=vh/sh;float wc=sqrt(981.0/Dc);float vt=sqrt(981.0*Dc);
 #define CLP(t) (float3(src+dh*Dh*log(1.0+sh*(t)/Dh),Z+20.0+Dc*log(1.0+up*(t)/Dc)-Dc*(wc*(t)+log(0.5+0.5*exp(-2.0*wc*(t))))))
 #define CLV(t) (float3(dh*sh/(1.0+sh*(t)/Dh),up/(1.0+up*(t)/Dc)-vt*tanh(wc*(t))))
@@ -56,7 +56,7 @@ if(qi<NDV-0.5){
   pg=pc+jt*min(ts,0.6)/0.6+dg*Dg*log(1.0+sg*tg/Dg)-float3(0,0,Dg*(xg+log(0.5+0.5*exp(-2.0*xg))));
   v=dg*sg/(1.0+sg*tg/Dg)-float3(0,0,sqrt(981.0*Dg)*tanh(xg));
   yg=saturate(1.0-ts/0.35)*saturate(1.0-tg/0.25);}
- float sm=step(h2,SMFV);wdt=(sm>0.5?18.0:35.0)+yg*70.0;al=(sm>0.5?0.20:0.32)*DKV*(1.0-0.55*yg)*(1.0+1.2*far_)*(1.0+FBKV*saturate((a-2.5)/2.5));
+ float sm=step(h2,SMFV);wdt=(sm>0.5?18.0:35.0)+yg*70.0;al=(sm>0.5?0.20:0.32)*DKV*(fast>0.5?FDKV:1.0)*(1.0-0.55*yg)*(1.0+1.2*far_)*(1.0+FBKV*saturate((a-2.5)/2.5));
  float3 rope=(CLP(min(tn,max(a,0.0)))-CLP(min(ts,max(a,0.0))));float lr=length(rope);
  seg=(lr>5.0&&lr<700.0)?rope:-v*SHV;
  float dz=Z-pg.z;
@@ -74,7 +74,7 @@ al*=lerp(1.0,smoothstep(300.0,900.0,pd),step(0.05,tl2)*(1.0-step(1.0+1200.0*rsqr
 if(al<0.003)EXIT
 float zf=saturate((pg.z-Z)/(3000.0*HKV));float sside=dot(normalize(pg-CLP(max(a,0.0))+float3(0.001,0,0)),SUNV);
 float lit=clamp(0.15+0.6*zf+0.35*sside+0.3*(c9-0.5),0.0,1.0);if(qi>NDV-0.5&&qi<NDV+0.5)lit=-1.0;
-float Rw=max(wdt*lerp(1.0,0.45,smoothstep(8000.0,30000.0,dc)),dc*PXAV);float ft=saturate(1.0-(pg.z-Z)/1500.0)*step(qi,NDV-0.5);Rw*=1.0+WFOOTV*ft;al*=1.0/(1.0+0.5*WFOOTV*ft);al*=min(max(wdt,dc*0.003)/max(Rw,1.0)*0.6+0.4,2.2);
+float fk=fast*step(qi,NDV-0.5)*saturate((pg.z-Z-FTHV)/1500.0);float Rw=max(wdt*lerp(1.0,0.45,smoothstep(8000.0,30000.0,dc)),dc*lerp(PXAV,FPXV,fk))*(1.0+(FWDV-1.0)*fk);float ft=saturate(1.0-(pg.z-Z)/FTHV)*step(qi,NDV-0.5);Rw*=1.0+WFOOTV*ft;al*=1.0/(1.0+0.5*WFOOTV*ft);al*=min(max(wdt,dc*0.003)/max(Rw,1.0)*0.6+0.4,2.2);
 float3 sp=seg-dv*dot(seg,dv);float Lp=min(length(sp),Rw*lerp(LNEARV,LFARV,smoothstep(6000.0,30000.0,dc)));float3 ax=Lp>0.01?sp/Lp:normalize(cross(dv,float3(0,0,1))+float3(0.0001,0,0));float3 ay=normalize(cross(ax,dv));
 al*=min(1.0,Rw/max(Lp,Rw)*1.6+0.3);
 '''
@@ -115,8 +115,8 @@ float gon=step(gh,GDENV)*step(length(gf+(float2(gh2,frac(gh*7.7))-0.5)*0.3),0.45
 float gfa=saturate(min(Ng.x,Ng.y)/3.0-0.34);float gm=lerp(GDENV*0.6,gon,gfa);
 return SANDCOL*KSV*lerp(DARKV,CAPV,Q.z)*lerp(1.0,0.55+0.75*gh2,GRAINV*gfa);
 '''
-KV=dict(GPXV=2.0,GDENV=0.55,GBOOSTV=1.8,GRAINV=1.0,WFOOTV=5.0,DHKV=6.0,SIDEV=-1.0,GL0V=15000.0,GL1V=33000.0,FOUTV=2.0,FOOTV=2.0,NUSEV=14.0,SHKV=0.06,DARKV=0.6,CAPV=1.05,NQV=float(NQ),QPSV=float(QPS),QPCV=float(QPC),NDV=float(ND),LIFEV=5.0,FFV=0.45,FUPV=0.9,WETZV=-835.0,LNEARV=6.0,LFARV=10.0,HKV=0.8,WKV=1.0,FHKV=1.2,FWKV=1.3,OWKV=1.0,DKV=6.0,FBKV=1.2,SMFV=0.5,DGKV=1.0,TAUV=0.8,TSHV=2.5,SHV=0.03,NF0V=2500.0,NF1V=7000.0,PXAV=0.0011)
-VARS={"base":{},"lite":dict(NUSEV=8.0,DKV=6.0),"dense":dict(DKV=7.0,FOOTV=3.0),"short":dict(LIFEV=3.0,TSHV=1.5,FOUTV=1.2),"long":dict(LIFEV=8.0,TSHV=4.0,FOUTV=3.0),"fingers":dict(FFV=0.62,DKV=5.2),"tall":dict(FHKV=2.5,FWKV=2.0,HKV=1.5,WKV=1.3),"fan":dict(FHKV=2.5,FWKV=1.0,OWKV=4.0,HKV=1.5,WKV=1.3)}
+KV=dict(FPXV=0.0011,FWDV=1.0,FVFV=0.9,FDHV=6.0,FDKV=1.0,FRQV=6.0,FDUV=0.4,FGV=0.0,TSPV=0.0,FTHV=1500.0,GPXV=2.0,GDENV=0.55,GBOOSTV=1.8,GRAINV=1.0,WFOOTV=5.0,DHKV=6.0,SIDEV=-1.0,GL0V=15000.0,GL1V=33000.0,FOUTV=2.0,FOOTV=2.0,NUSEV=14.0,SHKV=0.06,DARKV=0.6,CAPV=1.05,NQV=float(NQ),QPSV=float(QPS),QPCV=float(QPC),NDV=float(ND),LIFEV=5.0,FFV=0.45,FUPV=0.9,WETZV=-835.0,LNEARV=6.0,LFARV=10.0,HKV=0.8,WKV=1.0,FHKV=1.2,FWKV=1.3,OWKV=1.0,DKV=6.0,FBKV=1.2,SMFV=0.5,DGKV=1.0,TAUV=0.8,TSHV=2.5,SHV=0.03,NF0V=2500.0,NF1V=7000.0,PXAV=0.0011)
+VARS={"base":{},"lite":dict(NUSEV=8.0,DKV=6.0),"dense":dict(DKV=7.0,FOOTV=3.0),"short":dict(LIFEV=3.0,TSHV=1.5,FOUTV=1.2),"long":dict(LIFEV=8.0,TSHV=4.0,FOUTV=3.0),"fingers":dict(FFV=0.62,DKV=5.2),"tall":dict(FHKV=2.5,FUPV=0.95,FFV=0.6,FGV=1.0,FDUV=0.4,FRQV=7.0,TSPV=0.8,FTHV=2500.0,FVFV=0.6,FDHV=2.0,FDKV=1.8,FPXV=0.004,FWDV=3.0,OWKV=1.6,HKV=1.2,FOOTV=2.5,DKV=6.5),"fan":dict(FHKV=2.5,FWKV=1.0,OWKV=4.0,HKV=1.5,WKV=1.3)}
 SANDCOL='float3(0.62,0.40,0.22)'
 def fill(code,kv,sun,ks=1.0,k1=0.3):
     for k,v in sorted(kv.items(),key=lambda x:-len(x[0])):code=code.replace(k,f"{float(v):.6f}")
