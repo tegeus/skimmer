@@ -3,8 +3,18 @@ sys.path.insert(0,'/tmp/p22');sys.path.insert(0,'/tmp/g21')
 import hl4 as hl;hl.VEC.update({'U':2,'D':2,'E':2,'P':3,'CP':3,'W0':3})
 import plume_hlsl as G,turn
 from PIL import Image,ImageDraw
-from off2 import opa,SUN,GS
+from off2 import SUN,GS
+from off2 import opa as opa_g
 NQ=64000
+def opa(u,v,q,pk):
+    md=np.floor(q[3]);sdw=q[3]-md
+    if md>25:
+        vv=(v-0.5)*2;w=np.exp(-3*vv*vv);st=0.75+0.25*np.sin(vv*7+sdw*40);a1=np.clip((1-u)/0.45,0,1);a2=np.clip(u/0.25,0,1);tp=a1*a1*(3-2*a1)*a2*a2*(3-2*a2);return q[0]*w*tp*np.clip(st,0,1)
+    if md>15:
+        r=np.hypot(u-0.5,v-0.5)*2;gx=np.floor(u*36);gy=np.floor(v*36);g=(np.sin(gx*12.9898+gy*78.233+sdw*97)*43758.55)%1
+        g2=(np.sin(np.floor(u*11)*39.3+np.floor(v*11)*11.7+sdw*13)*24634.6)%1;t=np.clip((1-r)/0.75,0,1);sm=t*t*(3-2*t)
+        return q[0]*sm*(0.25+0.75*(g>=0.45))*(0.6+0.4*g2)
+    return opa_g(u,v,q,pk)
 rg=np.random.default_rng(5);h=rg.random((NQ,3)).astype(np.float32)
 Dq=h[:,:2];Eq=np.stack([h[:,2],(np.arange(NQ)+0.5)/NQ],-1).astype(np.float32)
 def run(prm,ship,cam,vel,kv=None,pk=None):
@@ -52,6 +62,17 @@ def render(cs,Q,pk,cam,look,ship,shipf,W=960,H=540,fov=32,tag=""):
         img[y0:y1,x0:x1]=img[y0:y1,x0:x1]*(1-al[...,None])+(GS*Q[i,2]).astype(np.float32)*al[...,None];n+=1
     im=Image.fromarray((np.clip(img,0,1)**(1/1.15)*255).astype(np.uint8));d=ImageDraw.Draw(im)
     d.text((6,6),tag+f"  ({n} streaks drawn)",fill=(255,255,0));return im
+import boost,grains_hlsl as G21,off2
+for _k in ("WPO","INFO3","DBG_Q"):setattr(G21,_k,boost.patch(getattr(G21,_k))[0])
+G21.INS=G21.INS+["QS","QK","QT1"]
+def t21(V,qs,cam,side):
+    r0=off2.hl.run
+    def rr(code,ins,tex,prm,**kw):
+        prm=dict(prm,QS=qs,QK=0.0,QT1=prm["TT"],HY=1500.0*side);return r0(code,ins,tex,prm,**kw)
+    off2.hl.run=rr
+    try:cs,Q,pk=off2.run(V,cam)
+    finally:off2.hl.run=r0
+    return cs,Q
 def frame(P,prm,tq,mode,kv=None,dist=None):
     i=int(round(tq/(P["t"][1]-P["t"][0])));i=min(i,len(P["t"])-1)
     sh=np.r_[P["x"][i],1.5];f=P["f"][i];vel=P["V"][i]*f
@@ -62,6 +83,13 @@ def frame(P,prm,tq,mode,kv=None,dist=None):
         dv=cen-sh[:2];dv/=np.linalg.norm(dv);cam=np.r_[cen-dv*(dist or 500.0),30.0];look=np.r_[cen,50.0]
     TT=100.0+tq;p=dict(prm,TT=TT)
     cs,Q,pk,lnd=run(p,sh,cam,vel,kv)
+    if mode=="chase":
+        th=math.atan2(f[1],f[0]);c,s_=math.cos(-th),math.sin(-th);Rm=np.array([[c,-s_,0],[s_,c,0],[0,0,1]])
+        loc=lambda X:(X-sh)@Rm.T
+        cs=loc(cs.reshape(-1,3)).reshape(cs.shape);cam=loc(cam);look=loc(look)
+        cur=int(prm["PCUR"]);Sx=prm[f"P{cur}S"] if TT-prm["PCT1"]<1.0 else 0.0;Sx*=max(0.0,1.0-(TT-prm["PCT1"]))
+        c2,Q2=t21(float(P["V"][i]),float(Sx),tuple(cam),P["side"])
+        cs=np.concatenate([cs,c2]);Q=np.concatenate([Q,Q2]);sh=np.zeros(3);f=np.array([1.0,0.0])
     return render(cs,Q,pk,cam,look,sh,f,tag=f"{mode} t={tq-P['pre']:.1f}s after turn start, ship {P['V'][i]:.0f} m/s"+(f", camera {dist or 500:.0f} m from plume centre" if mode=="back" else ""))
 if __name__=="__main__":
     out=sys.argv[1];kv=eval(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2] else None;pa=eval(sys.argv[3]) if len(sys.argv)>3 else dict(V0=300,V1=220,wdeg=80)
