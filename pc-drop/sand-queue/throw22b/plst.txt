@@ -1,0 +1,3 @@
+if STEP!="check" and "PlST" not in names:
+    arr=list(mpc.get_editor_property("scalar_parameters"));p=unreal.CollectionScalarParameter();p.set_editor_property("parameter_name","PlST");p.set_editor_property("default_value",0.0);arr.append(p)
+    mpc.modify();mpc.set_editor_property("scalar_parameters",arr);log(f"MPC PlST added, saved {EAL.save_loaded_asset(mpc,False)}");names.add("PlST")

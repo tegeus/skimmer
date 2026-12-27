@@ -1,0 +1,31 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "sandvis_graph.txt",
+ "insert_after": "<LAST>: the last node of the plpool paste (its Set PlWs), or the last node of the wpvis paste if wpvis is installed",
+ "break": [
+  [
+   "<LAST>",
+   "then",
+   "<AFTER>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<LAST>",
+   "then",
+   "K2Node_CallFunction_3801",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_3820",
+   "then",
+   "<AFTER>",
+   "execute"
+  ]
+ ],
+ "note": "If <LAST>.then is unconnected, skip the break and the second link. Needs the SandGrains and SandPlume components and MPC PlST (cv_sandplume22b.py STEP apply adds PlST).",
+ "mpc": [
+  "PlST"
+ ]
+}
