@@ -7,7 +7,7 @@ U=np.tile(cu,(N,1))
 h=r.random((N,3)).astype(np.float32)
 D=np.repeat(h[:,:2],4,0)
 E=np.repeat(np.stack([h[:,2],(np.arange(N)+0.5)/N],-1).astype(np.float32),4,0)
-P=np.zeros((4*N,3),np.float32);P[:,0]=(U[:,0]-0.5)*2;P[:,1]=(U[:,1]-0.5)*2
+P=np.zeros((4*N,3),np.float32);gi=np.repeat(np.arange(N),4);P[:,0]=(gi%400)*0.03+U[:,0]*0.01;P[:,1]=(gi//400)*0.03+U[:,1]*0.01
 Nn=np.tile(np.array([0,0,1],np.float32),(4*N,1))
 I=(np.arange(N,dtype=np.uint32)[:,None]*4+np.array([0,1,2,0,2,3],np.uint32)).ravel()
 bufs=[P.tobytes(),Nn.tobytes(),U.tobytes(),D.tobytes(),E.tobytes(),I.tobytes()]
