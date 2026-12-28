@@ -135,5 +135,5 @@ _fill0=fill
 def fill(code,kv,sun,ks=1.0,k1=0.3):
     return _fill0(code.replace('GSMACRO',GSM_REAL if USE_G else GSM_STUB),kv,sun,ks,k1)
 VARS["sp4lite"]=dict(VARS["sp4"],NUSEV=9.0,NUSFV=12.0,LNUV=14.0,LDKV=1.4,MINDV=0.15)
-VARS["sp5"]=dict(VARS["sp3b"],FAR0V=15000.0,FAR1V=30000.0,MINDV=0.2,HCAPV=2500.0,YBV=0.6,YTV=1.0,NUSEV=8.0)
+VARS["sp5"]=dict(VARS["sp3b"],SHKV=0.0,FAR0V=15000.0,FAR1V=30000.0,MINDV=0.2,HCAPV=2500.0,YBV=0.6,YTV=1.0,NUSEV=8.0)
 VARS["sp5lite"]=dict(VARS["sp5"],MINDV=0.15,NUSEV=7.0)
