@@ -1,0 +1,34 @@
+{
+ "paste_into": "/Game/CobraVanguard/Blueprints/BP_CobraVanguard EventGraph",
+ "file": "pland_graph.txt",
+ "insert_after": "<PLPOOL_LAST>: the last node of the plpool paste (its Set PlWs node). pland must run right after plpool in the same tick.",
+ "break": [
+  [
+   "<PLPOOL_LAST>",
+   "then",
+   "<AFTER>",
+   "execute"
+  ]
+ ],
+ "links": [
+  [
+   "<PLPOOL_LAST>",
+   "then",
+   "K2Node_CallFunction_5201",
+   "execute"
+  ],
+  [
+   "K2Node_CallFunction_5356",
+   "then",
+   "<AFTER>",
+   "execute"
+  ]
+ ],
+ "note": "If <PLPOOL_LAST>.then is unconnected there is no <AFTER>: skip the break and the second link.",
+ "mpc_new": {
+  "PlLSZ": 0.0,
+  "PlLVZ": 0.0,
+  "PlLWD": 0.0,
+  "PlLandOn": 1.0
+ }
+}
